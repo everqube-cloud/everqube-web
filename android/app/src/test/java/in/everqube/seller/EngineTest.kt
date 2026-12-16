@@ -19,4 +19,17 @@ class EngineTest {
   assertTrue(Engine.calc(3,doubleArrayOf(1.0,3.0,3.0,5.0))[0].isNaN())
   assertEquals(1.0,Engine.calc(5,doubleArrayOf(2.0,3.0,1.0,7.0))[3],0.0)
  }
+ @Test fun everyInputAndResultHasBothLanguages(){
+  for(i in Engine.KEYS.indices){
+   val strings=Engine.FIELDS[i].toList()+Engine.LABELS[i].toList()+listOf(Engine.TITLES[i],Engine.HELP[i])
+   strings.forEach{assertTrue(it.split('|').size==2 && it.substringAfter('|').isNotBlank())}
+  }
+ }
+ @Test fun completeReturnsAndLossMakingDiscounts(){
+  val x=Engine.START[0].copyOf()
+  x[4]=100.0
+  assertTrue(Engine.calc(0,x)[0].isNaN())
+  assertEquals(-290.0,Engine.calc(0,x)[2],0.000001)
+  assertTrue(Engine.calc(4,doubleArrayOf(100.0,50.0,60.0,10.0))[3].isNaN())
+ }
 }
