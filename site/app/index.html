@@ -29,31 +29,41 @@ nav a[aria-current]{background:#d6f7e7;color:#005a49}
 dialog{color:inherit;width:min(440px,92%);border:none;border-radius:18px;padding:20px}dialog::backdrop{background:#06272199}
 #helpBtn{border-radius:20px;background:#dceee7;padding:6px 14px}small{display:block;color:#41665e;margin-top:10px}
 @media(max-height:520px){#summary{position:static}nav svg{display:none}}
-
-select{width:100%;background:white;color:#123731;padding:12px;font:inherit;font-size:18px;font-weight:700;border-radius:12px;border:1px solid #b9ccc5}
-main{padding-bottom:35px}#status{display:block;margin-top:10px}
-#lang{min-width:62px;justify-content:center}header{gap:4px}
-header b{font-size:14px}#helpBtn{font-size:13px}#summary{margin-top:7px}
-@media(max-width:360px){header{flex-wrap:wrap}form{gap:10px}#helpBtn{padding:5px 10px}}
+</style><style>
+body{background:#f4f7f6}header{padding-bottom:14px}header b{font-size:16px}main{max-width:560px}
+button{justify-content:center}button:disabled{opacity:.6}button svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#app{padding-bottom:12px}#summary{top:0}#app>h1{margin:20px 0}
+.hero,.front{background:#0c3934;color:white;padding:22px;border-radius:21px;position:relative;overflow:hidden}
+.hero h1{max-width:76%;overflow-wrap:anywhere;line-height:1.2;margin:7px 0 12px}
+.hero small,.front small{color:#a0efc8;margin:0;font-size:13px;letter-spacing:.02em}
+.hero>svg,.front>svg{position:absolute;right:-22px;width:121px;top:8px;transform:rotate(12deg);opacity:.65}
+.front h1{font-size:30px;max-width:76%;line-height:1.1;margin:10px 0 17px}.front p{color:#e5f8ef;margin:0;font-size:14px}
+h2{font-size:19px;margin:21px 0 12px}.tilegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{flex-direction:column;align-items:start;justify-content:space-between;min-height:132px;text-align:left;background:white;color:#133f35;border-radius:18px;border:1px solid #dee7e3;padding:14px;font-size:16px;box-shadow:0 3px 6px #143a3004}
+.tile .row{width:100%}.tile i,.avatar{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#d9f5e7;color:#006252;font-style:normal}
+.tile small{margin:0;font-size:13px;font-weight:450}
+.wide{width:100%;border-radius:13px;padding:12px 15px;margin-top:10px;min-height:50px;font-size:16px;background:white}
+.primary{color:white;background:#007361}.danger{color:#a52a27}#auth{display:block}
+#auth label,section>label{margin:12px 0}#auth input{background:white}#auth{margin:20px 0 0}
+#msg{color:#993c1f;font-size:14px;overflow-wrap:anywhere}input[type=checkbox]{width:22px;height:22px;accent-color:#007361}
+.avatar{font-size:24px;border-radius:50%}.faces{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}
+.faces button{font-size:29px;border-radius:16px;background:#eff4f2;padding:10px}
+.faces button[aria-pressed=true]{background:#d3f6e6;outline:2px solid #087c60}
+#drawer{margin:0;padding:22px 16px;border-radius:0 21px 21px 0;max-height:100dvh;height:100dvh;width:min(330px,89vw)}
+#drawer .wide{justify-content:flex-start;border-bottom:1px solid #edf2f0}#drawer strong{overflow-wrap:anywhere}
+nav{max-width:560px;gap:3px;box-shadow:0 -4px 20px #133f3508}nav button{flex:1;flex-direction:column;font-size:13px;gap:4px;min-width:0;color:#4e6965;padding:8px 0;border-radius:14px}
+nav button[aria-current]{background:#d9f5e7;color:#006553}
+[hidden]{display:none!important}#locklist label{flex-direction:row;align-items:center;margin:18px 0}.note{color:#506961;font-size:14px}a{justify-content:flex-start}
+@media(max-width:350px){nav button{font-size:11px}.tile{padding:10px;font-size:14px}.hero>svg,.front>svg{width:96px}}
 </style></head>
-<body><main>
-<header><b><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 64"><path d="M30 2 56 17 30 32 4 17Z" fill="#58cbb0"/><path d="M4 17 30 32 30 62 4 47Z" fill="#086e61"/><path d="M56 17 30 32 30 62 56 47Z" fill="#19a58c"/><path d="M17 10 43 25 M17 25 43 10 M17 25V54 M43 25V54 M4 32 30 47 56 32" stroke="#f5f7fa" stroke-width="2" fill="none"/></svg>
-EVERQUBE</b><button id="lang"></button><button id="helpBtn"></button></header>
-<label for="picker" id="choose"></label><select id="picker"></select>
-<span id="status"></span>
-<div id="summary" aria-live="polite"><div id="caption"></div><output id="answer"></output></div>
-<section><div class="row"><b id="numbers"></b><button type="button" id="reset"></button></div><form autocomplete="off"></form><small id="save"></small></section>
-<section><b id="breakdown"></b><div id="rows"></div><p id="foot"></p></section>
-<details><summary id="how"></summary><div id="explain"></div></details>
-<noscript>Enable JavaScript to run these calculators.</noscript></main>
-<dialog><div class="row"><b>Everqube</b><button id="closeBtn"></button></div><p id="install"></p><p id="local"></p><a href="mailto:everqubetech@gmail.com">everqubetech@gmail.com</a></dialog>
+<body><main><header id="header"></header><div id="app"></div><p role="status" id="msg"></p></main>
+<nav hidden></nav><dialog id="drawer"></dialog>
 <script>
 const spec={"KEYS": ["cod-profit", "selling-price", "roas", "break-even", "discount", "reorder"], "TITLES": ["COD profit|सीओडी मुनाफ़ा", "Selling price|बिक्री मूल्य", "Return on ad spend|विज्ञापन खर्च पर बिक्री", "Break-even units|लागत वसूली", "Discount impact|छूट का असर", "Reorder point|दोबारा ऑर्डर"], "HELP": ["RTO means returned before delivery. Customer return rate is a share of deliveries. Returned stock is assumed resellable. Include damage in extra costs.|आरटीओ यानी डिलीवरी से पहले लौटा पार्सल। ग्राहक वापसी की दर केवल डिलीवर हुए ऑर्डर पर लागू होती है। खराब माल का नुकसान अतिरिक्त खर्च में जोड़ें।", "Fees and target margin are percentages of selling price. Enter costs for one completed sale.|शुल्क और लक्ष्य मार्जिन बिक्री मूल्य के प्रतिशत हैं। एक सफल बिक्री की लागत भरें।", "Use sales after refunds and variable costs for the same orders and period. ROAS measures revenue per rupee of ad spend.|एक ही अवधि के ऑर्डर की रिफंड के बाद की बिक्री और परिवर्ती खर्च भरें। ROAS विज्ञापन पर खर्च किए हर रुपये की बिक्री बताता है।", "Fixed costs divided by contribution per unit, rounded up. Use the same period for costs and expected sales.|स्थायी खर्च को प्रति इकाई बचत से भाग देकर अगली पूरी संख्या लेते हैं। खर्च और बिक्री एक ही अवधि के भरें।", "Assumes no change in unit costs or fees when the price changes. Required units preserve total contribution before fixed costs.|मान लिया है कि छूट देने पर प्रति इकाई खर्च और शुल्क नहीं बदलते। ज़रूरी बिक्री पहले जितनी कुल बचत बनाए रखने के लिए है।", "Reorder when available stock reaches expected sales during delivery time plus safety stock. Exclude reserved stock. Assumes no orders in transit.|डिलीवरी के दौरान अनुमानित बिक्री और सुरक्षा स्टॉक के योग तक स्टॉक घटने पर नया ऑर्डर दें। पहले से बुक माल हटाएँ। रास्ते में कोई ऑर्डर नहीं माना गया है।"], "FIELDS": [["sale:Net sale value|बिक्री मूल्य", "product:Product cost|माल की लागत", "ship:Shipping + packing|शिपिंग और पैकिंग", "fee:Fee per delivery|प्रति डिलीवरी शुल्क", "rto:RTO rate|आरटीओ दर", "returns:Returns after delivery|डिलीवरी के बाद वापसी", "back:Extra per RTO|प्रति आरटीओ खर्च", "refund:Extra per return|प्रति वापसी खर्च", "ad:Ad cost per order|प्रति ऑर्डर विज्ञापन खर्च", "alt:Alternative RTO|दूसरी आरटीओ दर"], ["product:Product cost|माल की लागत", "ship:Shipping + packing|शिपिंग और पैकिंग", "other:Other costs|अन्य खर्च", "fee:Platform fee|प्लैटफ़ॉर्म शुल्क", "margin:Target margin|लक्ष्य मार्जिन"], ["revenue:Net sales|शुद्ध बिक्री", "cost:Costs excluding ads|विज्ञापन के बिना खर्च", "spend:Ad spend|विज्ञापन खर्च"], ["fixed:Fixed costs|स्थायी खर्च", "price:Price per unit|प्रति इकाई मूल्य", "cost:Cost per unit|प्रति इकाई खर्च", "qty:Expected units sold|अनुमानित बिक्री (इकाई)"], ["price:Original price|मूल कीमत", "rate:Discount|छूट", "cost:Cost per unit|प्रति इकाई खर्च", "qty:Original units sold|पहले बिकी इकाइयाँ"], ["daily:Units sold per day|रोज़ की औसत बिक्री", "lead:Delivery days|डिलीवरी के दिन", "buffer:Safety stock|सुरक्षा स्टॉक", "stock:Available units|उपलब्ध स्टॉक"]], "TYPES": ["rrrr%%rrr%", "rrr%%", "rrr", "rrrn", "r%rn", "dnnn"], "START": [[999, 450, 80, 30, 25, 10, 60, 90, 150, 15], [400, 60, 20, 15, 25], [50000, 35000, 10000], [30000, 500, 300, 200], [1000, 15, 600, 100], [12, 7, 20, 90]], "LABELS": [["Break-even ads per order|प्रति ऑर्डर विज्ञापन की सीमा", "Kept per 100 orders|100 में अंतिम बिक्री", "After ads per order|विज्ञापन के बाद प्रति ऑर्डर बचत", "After ads per 100|100 पर कुल बचत", "At alternative RTO per 100|दूसरी दर पर 100 की बचत", "Change per 100|100 पर अंतर"], ["Target price|लक्ष्य बिक्री मूल्य", "Cost per sale|प्रति बिक्री लागत", "Platform fee|प्लैटफ़ॉर्म शुल्क", "Contribution per sale|प्रति बिक्री बचत", "Break-even price|लागत वसूली मूल्य"], ["ROAS|विज्ञापन खर्च का गुणक", "Break-even ROAS|लागत वसूली का गुणक", "Ad budget ceiling|विज्ञापन खर्च की सीमा", "After ads|विज्ञापन के बाद बचत", "Margin after ads|विज्ञापन के बाद मार्जिन"], ["Minimum units to sell|न्यूनतम बिक्री (इकाई)", "Contribution per unit|प्रति इकाई बचत", "Expected profit or loss|अनुमानित लाभ या हानि"], ["Price after discount|छूट के बाद मूल्य", "Saving for buyer|ग्राहक की बचत", "Contribution per unit|प्रति इकाई बचत", "Units for same earnings|समान कमाई के लिए बिक्री (इकाई)"], ["Reorder at this stock|इस स्टॉक पर ऑर्डर दें", "Demand during lead time|डिलीवरी तक की माँग", "Units above threshold|सीमा से अधिक इकाइयाँ", "Action|अगला कदम"]], "FORMAT": ["rdrrrr", "rrrrr", "xxrr%", "nrr", "rrrn", "ndna"]};
-const el=id=>document.getElementById(id),form=document.querySelector('form');
-let hi=false,tool=0,offline=false;
+const el=id=>document.getElementById(id);
+let hi=false,tool=0,offline=false,form;
 try{hi=localStorage.getItem('eq.lang')==='hi'}catch{}
 const tr=s=>s.split('|')[hi?1:0];
-const key=()=> 'everqube.mobile.v1.'+spec.KEYS[tool];
 const money=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'});
 function calc(i,x){
  const [a,b,c,d]=x,na=NaN;
@@ -103,21 +113,91 @@ function calculate(){
  });
  return true;
 }
-function statusLabel(){el('status').textContent=offline?tr('Offline ready|ऑफ़लाइन तैयार'):tr('Online mode|ऑनलाइन मोड')}
-function render(){
- tool=Math.max(0,spec.KEYS.indexOf(location.hash.slice(1)));
+
+const brand='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 64"><path d="M30 2 56 17 30 32 4 17Z" fill="#58cbb0"/><path d="M4 17 30 32 30 62 4 47Z" fill="#086e61"/><path d="M56 17 30 32 30 62 56 47Z" fill="#19a58c"/><path d="M17 10 43 25 M17 25 43 10 M17 25V54 M43 25V54 M4 32 30 47 56 32" stroke="#f5f7fa" stroke-width="2" fill="none"/></svg>';
+const icons=['M3 7 12 2 21 7 12 12Z M3 7V17L12 22 21 17V7M12 12V22','M3 3H13L22 12 12 22 3 13ZM8 8H8.1','M3 20H21M6 16V12M12 16V9M18 16V4','M3 17 9 10 13 14 21 5M15 5H21V11','M5 19 19 5M6 5a2 2 0 1 1 0 4a2 2 0 1 1 0 -4M18 15a2 2 0 1 1 0 4a2 2 0 1 1 0 -4','M4 5H20V21H4ZM8 3V7M16 3V7M8 12H16M8 16H13','M3 11 12 3 21 11V21H15V14H9V21H3Z','M12 2 15 9 22 10 17 15 18 22 12 18 6 22 7 15 2 10 9 9Z','M12 3A9 9 0 1 0 21 12A9 9 0 0 0 12 3M12 7V12L16 14','M12 3a4 4 0 1 0 .01 0M4 21V19Q4 14 12 14T20 19V21','M3 6H21M3 12H21M3 18H21','M5 5 19 19M5 19 19 5'];
+const icon=i=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[i]+'"/></svg>';
+const tabs=['Home|होम','Favorites|पसंदीदा','Recent|हाल के','Profile|प्रोफ़ाइल','Settings|सेटिंग्स','Security & privacy|सुरक्षा और गोपनीयता','About us|हमारे बारे में'];
+const faces=['🦊','🐼','🐯','🐨','🐘','🦉'],colors=['#d9f5e7','#ffebcd','#eae6ff','#dbeefc','#ffe1e7','#f9efcb'];
+const vault='eq.local.v3',bytes=new TextEncoder(),app=el('app'),drawer=el('drawer'),nav=document.querySelector('nav');
+let user=null,secret=null,salt=null,page=-1,seq=0,queue=Promise.resolve(),fresh=true;
+const escapeText=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const message=s=>el('msg').textContent=tr(s);
+const blank=name=>({name,avatar:0,fav:[],recent:[],values:{},remember:true,auto:true});
+const read=k=>{try{return localStorage.getItem(k)}catch{return null}};
+async function derive(pin,s){
+ const base=await crypto.subtle.importKey('raw',bytes.encode(pin),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt:s,iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+function save(){
+ if(!secret)return Promise.resolve(true);
+ const key=secret,s=salt,plain=bytes.encode(JSON.stringify(user)),iv=crypto.getRandomValues(new Uint8Array(12));
+ queue=queue.then(async()=>{
+  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plain);
+  localStorage.setItem(vault,JSON.stringify({salt:[...s],iv:[...iv],data:[...new Uint8Array(data)]}));return true
+ }).catch(()=>{message('Save failed. Check browser storage.|सेव नहीं हुआ। ब्राउज़र का स्टोरेज जाँचें।');return false});
+ return queue
+}
+function lock(){seq++;user=null;secret=null;salt=null;drawer.close();drawer.replaceChildren();form=null;render(-1)}
+const btn=(cmd,text,cls='')=>'<button type="button" class="wide '+cls+'" data-do="'+cmd+'">'+tr(text)+'</button>';
+const status=()=>{if(el('ready'))el('ready').textContent=offline?tr('Offline ready|ऑफ़लाइन तैयार'):tr('Online mode|ऑनलाइन मोड')};
+function render(n){
+ page=n;seq++;drawer.close();drawer.replaceChildren();el('msg').textContent='';window.scrollTo(0,0);
  document.documentElement.lang=hi?'hi':'en-IN';
- const labels={choose:'Choose calculator|कैलकुलेटर चुनें',lang:'हिन्दी|English',helpBtn:'App info|जानकारी',numbers:'Your numbers|अपने आँकड़े',reset:'Reset example|रीसेट करें',breakdown:'Breakdown|विवरण',foot:'Estimates in INR. Check your actual costs.|रुपयों में अनुमान। अपनी वास्तविक लागत जाँचें।',how:'How it works|गणना कैसे होती है',closeBtn:'Close|बंद करें',install:'Open online once. In Chrome on Android use Add to Home screen. In Safari on iPhone tap Share, then Add to Home Screen. Wait for Offline ready before going offline.|पहली बार इंटरनेट से खोलें। Android में Chrome मेन्यू से या iPhone में Safari के शेयर विकल्प से होम स्क्रीन पर जोड़ें। ऑफ़लाइन तैयार दिखने तक प्रतीक्षा करें।',local:'Figures stay in this browser. Reset each calculator to clear its saved inputs.|आँकड़े इसी ब्राउज़र में रहते हैं। सेव किए गए मान हटाने के लिए हर कैलकुलेटर रीसेट करें।'};
- for(const [id,s] of Object.entries(labels))el(id).textContent=tr(s);
- statusLabel();
- el('picker').replaceChildren(...spec.TITLES.map((v,i)=>new Option(tr(v),spec.KEYS[i])));
- el('picker').selectedIndex=tool;
- el('caption').textContent=tr(spec.LABELS[tool][0]);
- el('explain').textContent=tr(spec.HELP[tool]);
- document.querySelector('details').open=false;
- let saved=null;
- try{saved=JSON.parse(localStorage.getItem(key()))}catch{}
- form.replaceChildren();
+ el('header').innerHTML=(user?'<button aria-label="'+tr('Menu|मेन्यू')+'" data-do="menu">'+icon(10)+'</button>':'')+'<b>'+brand+'EVERQUBE</b>'+(user?'<button class="avatar" data-do="3" aria-label="'+tr(tabs[3])+'">'+faces[user.avatar]+'</button>':'<button data-do="lang">'+tr('हिन्दी|English')+'</button>');
+ nav.hidden=!user;
+ nav.innerHTML=user?tabs.slice(0,4).map((t,i)=>'<button data-do="'+i+'" '+((i===n||(n===7&&i===0))?'aria-current="page"':'')+'>'+icon(6+i)+tr(t)+'</button>').join(''):'';
+ if(!user){login();return}
+ const who=escapeText(user.name);
+ if(n<=2){
+  const list=n===0?[0,1,2,3,4,5]:n===1?user.fav:user.recent;
+  app.innerHTML=(n===0?'<div class="hero">'+brand+'<small>'+tr('SELLER TOOLS|बिक्री टूल')+'</small><h1>'+tr('Hello, |नमस्ते, ')+who+'</h1><small id="ready"></small></div>':'')+'<h2>'+tr(n===0?'All calculators|सभी कैलकुलेटर':tabs[n])+'</h2><div class="tilegrid">'+list.map(i=>'<button class="tile" data-do="tool'+i+'"><span class="row"><i style="background:'+colors[i]+'">'+icon(i)+'</i>'+(user.fav.includes(i)?'★':'')+'</span>'+tr(spec.TITLES[i])+'<small>'+tr(spec.LABELS[i][0])+'</small></button>').join('')+'</div>'+(list.length?(n===2?btn('clearRecent','Clear recent list|हाल की सूची हटाएँ'):''):'<p>'+tr(n===1?'Tap the star in a calculator to save it.|पसंदीदा बनाने के लिए तारा दबाएँ।':'Open a calculator to see it here.|यहाँ देखने के लिए कैलकुलेटर खोलें।')+'</p>');
+  status();return
+ }
+ if(n===7){calculator();return}
+ const check=(k,t)=>'<label>'+tr(t)+'<input type="checkbox" data-setting="'+k+'" '+(user[k]?'checked':'')+'></label>';
+ let html='<h1>'+tr(tabs[n])+'</h1>';
+ if(n===3)html+='<section><label>'+tr('Display name|आपका नाम')+'<input id="who" maxlength="32" value="'+who+'"></label><b>'+tr('Choose an avatar|अवतार चुनें')+'</b><div class="faces">'+faces.map((face,i)=>'<button aria-label="'+tr('Avatar |अवतार ')+(i+1)+'" data-do="face'+i+'" aria-pressed="'+(user.avatar===i)+'">'+face+'</button>').join('')+'</div>'+btn('profile','Save profile|प्रोफ़ाइल सेव करें','primary')+'</section>'+btn(4,tabs[4])+btn('lock','Sign out|साइन आउट');
+ if(n===4)html+=btn('lang','Language · हिन्दी|भाषा · English')+'<section id="locklist">'+check('remember','Remember inputs|मान याद रखें')+'<p>'+tr('Switching off retains older entries. Clear them under Security & privacy.|बंद करने से पुराने मान नहीं मिटते। सुरक्षा और गोपनीयता में हटाएँ।')+'</p></section>'+btn(5,tabs[5]);
+ if(n===5)html+='<section id="locklist">'+(secret?check('auto','Lock on leaving app|ऐप छोड़ने पर लॉक करें'):'')+'<p>'+tr(secret?'Your profile is encrypted in this browser. No cloud backup or PIN recovery.|प्रोफ़ाइल इसी ब्राउज़र में एन्क्रिप्ट की गई है। क्लाउड बैकअप या पिन रिकवरी नहीं है।':'Guest data is temporary and clears at sign-out.|अतिथि डेटा अस्थायी है और साइन आउट पर मिट जाता है।')+'</p><p>'+tr('The app does not upload calculator values. Hosting may log technical requests.|ऐप आपके आँकड़े अपलोड नहीं करता। होस्ट तकनीकी अनुरोध दर्ज कर सकता है।')+'</p></section>'+btn('clear','Clear inputs and recents|मान और हाल की सूची हटाएँ')+(secret?btn('delete','Delete local profile|स्थानीय प्रोफ़ाइल हटाएँ','danger'):'');
+ if(n===6)html+='<section><b>Everqube · v0.3.0</b><p>'+tr('Six offline calculators for Indian sellers. Estimates only. To install, choose Add to Home Screen in Chrome or Safari.|भारतीय विक्रेताओं के लिए छह ऑफ़लाइन कैलकुलेटर। परिणाम अनुमान हैं। इंस्टॉल करने के लिए Chrome या Safari में होम स्क्रीन पर जोड़ें चुनें।')+'</p><a href="mailto:everqubetech@gmail.com">everqubetech@gmail.com</a></section>';
+ app.innerHTML=html;
+}
+function login(){
+ fresh=!read(vault);
+ const f=(id,label,type)=>'<label>'+tr(label)+'<input required id="'+id+'" type="'+type+'" '+(type==='password'?'pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="'+(fresh?'new-password':'current-password')+'"':'maxlength="32" autocomplete="off"')+'></label>';
+ app.innerHTML='<div class="front">'+brand+'<small>EVERQUBE · 03</small><h1>'+tr(fresh?'Your seller toolkit|आपके बिक्री टूल':'Welcome back|फिर से स्वागत है')+'</h1><p>'+tr('Six calculators. One offline profile.|छह कैलकुलेटर। एक ऑफ़लाइन प्रोफ़ाइल।')+'</p></div><form id="auth">'+(fresh?f('newName','Display name|आपका नाम','text'):'')+f('pin','6-digit PIN|6 अंकों का पिन','password')+(fresh?f('again','Confirm PIN|पिन दोहराएँ','password'):'')+'<button class="wide primary" id="submit">'+tr(fresh?'Create local profile|प्रोफ़ाइल बनाएँ':'Sign in|लॉग इन करें')+'</button></form>'+btn('guest','Continue as guest|अतिथि के रूप में जारी रखें')+'<p class="note">'+tr('Use a unique PIN. No PIN recovery. Guest data clears on sign-out or reload.|अलग पिन चुनें। पिन रिकवरी नहीं है। साइन आउट या रीलोड पर अतिथि डेटा मिटता है।')+'</p>';
+ el('auth').onsubmit=async e=>{
+ e.preventDefault();
+ const name=el('newName')?.value.trim(),pin=el('pin').value;
+ if(fresh&&(!name||el('again').value!==pin))return message('Check name and matching PINs.|नाम और पिन जाँचें।');
+ if(+read('eq.until')>Date.now())return message('Please wait 30 seconds.|30 सेकंड रुकें।');
+ const token=++seq;el('submit').disabled=true;
+ try{
+  await queue;
+  const r=JSON.parse(read(vault));
+  if(fresh===!!r){if(token===seq)render(-1);return}
+  const s=fresh?crypto.getRandomValues(new Uint8Array(16)):Uint8Array.from(r.salt);
+  const k=await derive(pin,s);
+  const next=fresh?blank(name):JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:Uint8Array.from(r.iv)},k,Uint8Array.from(r.data))));
+  if(token!==seq)return;
+  localStorage.removeItem('eq.fail');localStorage.removeItem('eq.until');
+  user=next;salt=s;secret=k;
+  if(fresh&&!(await save())){user=null;secret=null;salt=null;return}
+  if(token===seq)render(0);
+ }catch{
+  if(token!==seq)return;
+  try{const tries=Number(read('eq.fail'))+1;localStorage.setItem('eq.fail',tries%5);if(tries%5===0)localStorage.setItem('eq.until',Date.now()+30000)}catch{}
+  message('Check PIN or browser storage.|पिन या ब्राउज़र स्टोरेज जाँचें।')
+ }finally{if(token===seq&&el('submit'))el('submit').disabled=false}
+ };
+}
+function calculator(){
+ app.innerHTML='<div class="row"><h1>'+tr(spec.TITLES[tool])+'</h1><button id="star" style="font-size:29px" aria-label="'+tr('Toggle favorite|पसंदीदा बदलें')+'"></button></div><div id="summary" aria-live="polite"><div id="caption"></div><output id="answer"></output></div><section><div class="row"><b>'+tr('Your numbers|अपने आँकड़े')+'</b><button id="reset">'+tr('Reset example|रीसेट करें')+'</button></div><form autocomplete="off"></form><small id="save"></small></section><section><b>'+tr('Breakdown|विवरण')+'</b><div id="rows"></div><p>'+tr('Estimates in INR|रुपयों में अनुमान')+'</p></section><details><summary>'+tr('How it works|गणना कैसे होती है')+'</summary><div id="explain"></div></details>';
+ const toggle=()=>{const yes=user.fav.includes(tool);el('star').textContent=yes?'★':'☆';el('star').setAttribute('aria-pressed',yes)};
+ toggle();el('star').onclick=()=>{user.fav=user.fav.includes(tool)?user.fav.filter(x=>x!==tool):[...user.fav,tool];toggle();save()};
+ form=app.querySelector('form');el('caption').textContent=tr(spec.LABELS[tool][0]);el('explain').textContent=tr(spec.HELP[tool]);
+ const saved=user.remember&&user.values[tool];
  spec.FIELDS[tool].forEach((field,i)=>{
   const [name,label]=field.split(':'),kind=spec.TYPES[tool][i];
   const wrap=document.createElement('label'),input=document.createElement('input');
@@ -126,16 +206,42 @@ function render(){
   wrap.append(tr(label)+(kind==='r'?' (₹)':kind==='%'?' (%)':''),input);
   form.append(wrap);
  });
- el('save').textContent=saved?tr('Restored from this device|सेव किए गए आँकड़े'):tr('Example values|उदाहरण के आँकड़े');
- calculate();window.scrollTo(0,0);
+
+ el('save').textContent=saved?tr('Restored values|सेव किए गए मान'):tr('Example values|उदाहरण के आँकड़े');
+ form.oninput=()=>{if(!calculate())return;if(!user.remember){el('save').textContent=tr('Saving off|सेव बंद');return}user.values[tool]=Object.fromEntries(new FormData(form));save();el('save').textContent=secret?tr('Autosave on|ऑटो सेव चालू'):tr('Guest session|अतिथि सत्र')};
+ form.onsubmit=e=>e.preventDefault();
+ el('reset').onclick=()=>{delete user.values[tool];save();form.reset();calculate();el('save').textContent=tr('Example values|उदाहरण के आँकड़े')};
+ calculate()
 }
-el('picker').onchange=e=>location.hash=e.target.value;
-el('lang').onclick=()=>{hi=!hi;try{localStorage.setItem('eq.lang',hi?'hi':'en')}catch{}render()};
-form.oninput=()=>{if(calculate())try{localStorage.setItem(key(),JSON.stringify(Object.fromEntries(new FormData(form))));el('save').textContent=tr('Saved on this device|इस डिवाइस पर सेव हुआ')}catch{el('save').textContent=tr('Storage unavailable|स्टोरेज उपलब्ध नहीं')}};
-form.onsubmit=e=>e.preventDefault();
-el('reset').onclick=()=>{try{localStorage.removeItem(key())}catch{}form.reset();el('save').textContent=tr('Example values|उदाहरण के आँकड़े');calculate()};
-el('helpBtn').onclick=()=>document.querySelector('dialog').showModal();
-el('closeBtn').onclick=()=>document.querySelector('dialog').close();
-window.addEventListener('hashchange',render);render();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{offline=true;statusLabel()}).catch(statusLabel);
+document.addEventListener('click',async e=>{
+ const action=e.target.closest('[data-do]')?.dataset.do;
+ if(action==null)return;
+ if(action==='lang'){hi=!hi;try{localStorage.setItem('eq.lang',hi?'hi':'en')}catch{}render(page);return}
+ if(action==='guest'&&!user){user=blank(tr('Guest|अतिथि'));render(0);return}
+ if(!user)return;
+ if(action==='menu'){
+  drawer.innerHTML='<div class="row"><span class="avatar">'+faces[user.avatar]+'</span><strong>'+escapeText(user.name)+'</strong><button data-do="close" aria-label="'+tr('Close|बंद करें')+'">'+icon(11)+'</button></div><p>'+tr(secret?'Local profile|स्थानीय प्रोफ़ाइल':'Guest session|अतिथि सत्र')+'</p>'+tabs.slice(3).map((t,i)=>btn(i+3,t)).join('')+btn('lock','Sign out|साइन आउट','danger')+'<small>EVERQUBE · v0.3.0</small>';
+  drawer.showModal();return
+ }
+ if(action==='close'){drawer.close();return}
+ if(action==='lock'){lock();return}
+ if(/^\d$/.test(action)){render(+action);return}
+ if(action.startsWith('tool')){tool=+action.slice(4);user.recent=[tool,...user.recent.filter(x=>x!==tool)];save();render(7);return}
+ if(action.startsWith('face')){app.querySelectorAll('.faces button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.do===action));return}
+ if(action==='profile'){
+  if(!el('who').value.trim())return message('Enter a name|नाम भरें');
+  user.name=el('who').value.trim();user.avatar=+app.querySelector('.faces [aria-pressed=true]').dataset.do.slice(4);save();render(0);return
+ }
+ if(action==='clearRecent'){user.recent=[];save();render(2);return}
+ if(action==='clear'&&confirm(tr('Clear inputs and recent tools?|मान और हाल की सूची हटाएँ?'))){user.values={};user.recent=[];save();message('Cleared|हटा दिया गया')}
+ if(action==='delete'&&secret&&confirm(tr('Permanently delete this local profile and all its data?|प्रोफ़ाइल और इसका डेटा हमेशा के लिए हटाएँ?'))){
+  const token=seq;await queue;if(token!==seq)return;localStorage.removeItem(vault);lock()
+ }
+});
+document.addEventListener('change',e=>{const k=e.target.dataset.setting;if(k&&user){user[k]=e.target.checked;save()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&secret&&user?.auto)lock()});
+window.addEventListener('pagehide',()=>{if(user)lock()});
+window.addEventListener('storage',e=>{if(e.key===vault)lock()});
+render(-1);
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{offline=true;status()}).catch(()=>{});
 </script></body></html>
