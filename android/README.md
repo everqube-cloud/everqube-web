@@ -1,0 +1,2 @@
+# Everqube Android beta
+Native Kotlin with Android Views. No internet permission, ads, WebView or login. Open android/ in Android Studio with JDK 17, SDK 35 and Gradle 8.11.1, or run `gradle --no-daemon testDebugUnitTest assembleDebug` inside android/. The debug APK is in app/build/outputs/apk/debug. This is a test build. Use a stable private release key for distribution. A new CI debug key may require uninstalling the old debug build, which clears its local inputs.
