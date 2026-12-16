@@ -6,3 +6,5 @@
   Cache-Control: no-cache
 /ai/bidpilot/sw.js
   Cache-Control: no-cache
+/tools/cod-profit/
+  ! X-Robots-Tag

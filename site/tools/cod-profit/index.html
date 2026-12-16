@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en-IN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COD Profit &amp; Break-Even Ad Cost Calculator for India | Everqube</title>
+<meta name="description" content="Estimate how much you can spend per COD order after RTO, customer returns and shipping. Compare two scenarios in rupees, free and without signing up.">
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px 5% 60px;max-width:1170px;background:#f5f7f4;color:#142e34;font:16px/1.5 system-ui,sans-serif}
+header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header,footer{font-size:14px;color:#416166}b{letter-spacing:2px;color:#006659}
+h1{font-size:clamp(32px,5vw,56px);line-height:1.07;letter-spacing:-.045em;max-width:760px;margin:52px 0 12px}
+p{max-width:720px}h2{font-size:21px;margin:0 0 12px}
+main,.fields{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+main{margin:30px 0;align-items:start}section,article{background:white;border:1px solid #dae5df;border-radius:20px;padding:clamp(16px,3vw,32px)}
+article{background:#103637;color:#fff;border:none}article p{color:#c5ded9}
+label{font-size:14px;font-weight:600;display:flex;flex-direction:column;justify-content:space-between}
+input,button{font:inherit;border-radius:9px;padding:10px;border:1px solid #b3cac3;color:inherit;background:#fff}
+input{margin-top:6px;width:100%;font-size:16px}button{cursor:pointer;font-size:14px}
+.fields>*{min-width:0}output{display:block;font-weight:700;color:#89efc5;font-size:38px;overflow-wrap:anywhere}
+.line{padding:11px 0;border-bottom:1px solid #446564;font-size:15px}strong{overflow-wrap:anywhere}
+aside{padding:15px;background:#214c4c;border-radius:12px;margin:18px 0 0}
+footer{margin-top:30px}summary{cursor:pointer;font-weight:bold}
+@media(max-width:760px){main{grid-template-columns:1fr}.fields{gap:12px}h1{margin-top:32px}}
+</style>
+<header><b>EVERQUBE</b><span>Seller tools &nbsp; / &nbsp; India</span></header>
+<h1>How much can you spend per COD order?</h1>
+<p>See what’s left after failed deliveries and customer returns. Start with the example or enter your own cash-on-delivery costs in rupees.</p>
+<main>
+<section>
+<form id="costs">
+<div class="line" style="border:0;padding-top:0"><h2>Order economics</h2><button type="reset">Reset example</button></div>
+<div class="fields">
+<label>Net sale value (₹)<input name="sale" value="999"></label>
+<label>Product cost (₹)<input name="product" value="450"></label>
+<label>Shipping + packing (₹)<input name="ship" value="80"></label>
+<label>Fee per delivery (₹)<input name="fee" value="30"></label>
+<label>RTO rate (%)<input name="rto" value="25"></label>
+<label>Returns after delivery (%)<input name="returns" value="10"></label>
+<label>Extra cost per RTO (₹)<input name="back" value="60"></label>
+<label>Extra cost per return (₹)<input name="refund" value="90"></label>
+<label>Ad cost per order (₹)<input name="ad" value="150"></label>
+<label>Alternative RTO (%)<input name="alt" value="15"></label>
+</div>
+</form>
+</section>
+<article aria-live="polite">
+<h2>Break-even ad cost per order</h2>
+<output id="cap"></output>
+<p id="note"></p>
+<div id="results">
+<div class="line">Kept per 100 orders<strong id="kept"></strong></div>
+<div class="line">After ads, per order<strong id="net"></strong></div>
+<div class="line">After ads, 100 orders<strong id="batch"></strong></div>
+<aside><h2 id="scenario"></h2><span id="difference"></span></aside>
+</div>
+</article>
+</main>
+<section>
+<h2>What counts as a return?</h2>
+<p>Return to origin (RTO) means the parcel comes back without delivery. Enter RTO as a percentage of shipped orders. Enter customer returns as a percentage of delivered orders. With 25% RTO and 10% returns, 100 shipments yield 75 deliveries and 67.5 kept orders on average.</p>
+<details><summary>How the estimate works</summary>
+<p>Each order is assumed to ship. Multiply the kept share by sale value minus product cost. Subtract packing and outbound shipping on every shipment, fees on delivered orders, and the expected extra costs of both types of return. The balance is the break-even ad cost. Subtract actual ad spend per order to get contribution after ads.</p>
+<p>Use values excluding recoverable taxes and include discounts in net sale value. Assume returned products can be resold, or include expected damage in extra costs. The comparison changes only RTO. Fixed overhead, tax liabilities and costs of reducing RTO are excluded.</p></details>
+</section>
+<footer>Calculated on this device. No uploads or sign-in.<span>Estimates only · INR</span></footer>
+<script>
+const form=document.querySelector('form'), el=id=>document.getElementById(id);
+const money=n=>n.toLocaleString('en-IN',{style:'currency',currency:'INR'});
+for(const field of form.querySelectorAll('input')){
+ field.type='number';field.required=true;field.min=0;field.step='any';field.inputMode='decimal';
+ field.max=['rto','returns','alt'].includes(field.name)?100:100000000;
+}
+function update(){
+ const valid=form.checkValidity();
+ el('results').hidden=!valid;
+ if(!valid){
+  el('cap').textContent='—';
+  el('note').textContent='Fill all fields. Rates must be 0 to 100% and amounts ₹0 to ₹10 crore.';
+  return;
+ }
+ const {sale,product,ship,fee,rto,returns,back,refund,ad,alt}=Object.fromEntries(
+  Array.from(new FormData(form),([key,value])=>[key,Number(value)]));
+ const kept=rate=>(1-rate/100)*(1-returns/100);
+ const margin=rate=>kept(rate)*(sale-product)-ship-(1-rate/100)*(fee+returns/100*refund)-rate/100*back;
+ const before=margin(rto),after=before-ad;
+ el('cap').textContent=before<0?'No break-even':money(before);
+ el('note').textContent=before<0?'Loss before ads per order is '+money(-before)+'.':'At this ad cost, estimated contribution is zero before fixed costs.';
+ el('kept').textContent=(100*kept(rto)).toFixed(2);
+ el('net').textContent=money(after);
+ el('batch').textContent=money(after*100);
+ el('scenario').textContent='At '+alt+'% RTO';
+ const change=(margin(alt)-before)*100;
+ el('difference').textContent=money((margin(alt)-ad)*100)+' after ads per 100 orders. '+(change===0?'No change.':money(Math.abs(change))+(change>0?' more.':' less.'));
+}
+form.addEventListener('input',update);
+form.addEventListener('reset',()=>setTimeout(update,0));
+form.addEventListener('submit',event=>event.preventDefault());
+update();
+</script>
+</html>
