@@ -1,0 +1,140 @@
+<!doctype html><html lang="en-IN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c3934"><meta name="robots" content="noindex">
+<title>Everqube Seller Tools</title>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon192.png"><link rel="icon" href="./icon192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6f4;color:#123731;font:16px/1.45 system-ui,sans-serif}
+main{max-width:550px;margin:auto;padding:0 16px calc(116px + env(safe-area-inset-bottom))}
+header,.row,.line,button,a{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{padding:calc(14px + env(safe-area-inset-top)) 0 15px}header b{display:flex;align-items:center;gap:8px;letter-spacing:.10em}
+header svg{width:29px;height:32px}
+button{min-height:44px;font:inherit;font-size:14px;font-weight:650;border:0;background:transparent;color:#006c59;cursor:pointer;padding:5px}
+:focus-visible{outline:3px solid #13ae8b;outline-offset:2px}
+h1{font-size:26px;letter-spacing:-.04em;margin:0}
+#summary{position:sticky;top:env(safe-area-inset-top);background:#0c3934;color:white;border-radius:19px;padding:17px 18px;margin:13px 0;box-shadow:0 4px 12px #10333112;z-index:1}
+#caption{font-size:14px;color:#d6f6e7}output{display:block;font-size:clamp(26px,8vw,36px);letter-spacing:-.035em;font-weight:700;color:#94f3bf;overflow-wrap:anywhere}
+#status{font-size:12px;color:#41665e}#status:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#138364;margin-right:6px}
+section,details{background:white;padding:14px 16px 18px;border:1px solid #dce7e1;border-radius:17px;margin:12px 0}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 12px;margin-top:8px}
+label{display:flex;flex-direction:column;justify-content:space-between;font-weight:600;font-size:14px;gap:6px}
+input{width:100%;min-width:0;font-size:17px;font-weight:550;padding:12px 9px;border:1px solid #b9ccc5;background:#fbfdfc;color:inherit;border-radius:10px}
+input:invalid{border-color:#aa4c32}
+.row{flex-wrap:wrap}.line{justify-content:flex-start}.row strong{text-align:right;overflow-wrap:anywhere}#rows .row{padding:11px 0;border-bottom:1px solid #e6ede9;font-size:15px}
+#rows .row:last-child{border:0;padding-bottom:0}p{font-size:15px;color:#45625b;margin:10px 0}
+summary{font-weight:650;cursor:pointer}nav{display:flex;position:fixed;bottom:0;left:50%;width:min(550px,100%);transform:translateX(-50%);background:white;border-top:1px solid #d8e5dc;padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:3}
+a{color:#006955}nav a{flex:1;text-decoration:none;flex-direction:column;justify-content:center;gap:3px;border-radius:14px;font-size:14px;font-weight:650;padding:8px 0;color:#48645e}
+nav svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav a[aria-current]{background:#d6f7e7;color:#005a49}
+dialog{color:inherit;width:min(440px,92%);border:none;border-radius:18px;padding:20px}dialog::backdrop{background:#06272199}
+#helpBtn{border-radius:20px;background:#dceee7;padding:6px 14px}small{display:block;color:#41665e;margin-top:10px}
+@media(max-height:520px){#summary{position:static}nav svg{display:none}}
+</style></head>
+<body><main>
+<header><b><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 64"><path d="M30 2 56 17 30 32 4 17Z" fill="#58cbb0"/><path d="M4 17 30 32 30 62 4 47Z" fill="#086e61"/><path d="M56 17 30 32 30 62 56 47Z" fill="#19a58c"/><path d="M17 10 43 25 M17 25 43 10 M17 25V54 M43 25V54 M4 32 30 47 56 32" stroke="#f5f7fa" stroke-width="2" fill="none"/></svg>
+EVERQUBE</b><button id="helpBtn">App info</button></header>
+<div class="row"><h1></h1><span id="status">Ready</span></div>
+<div id="summary" aria-live="polite"><div id="caption"></div><output id="answer"></output></div>
+<section><div class="row"><b>Your numbers</b><button type="button" id="reset">Reset example</button></div><form autocomplete="off"></form><small id="save"></small></section>
+<section><b>Breakdown</b><div id="rows"></div><p>Estimates in INR before fixed overhead and income tax.</p></section>
+<details><summary>How it works</summary><div id="explain"></div></details>
+<noscript>Enable JavaScript to run these calculators.</noscript>
+</main>
+<nav aria-label="Calculators">
+<a href="#cod-profit"><svg viewBox="0 0 24 24"><path d="M3 7 12 2 21 7V17L12 22 3 17ZM3 7 12 12 21 7M12 12V22M8 5 17 9V13"/></svg>COD</a>
+<a href="#selling-price"><svg viewBox="0 0 24 24"><path d="M3 3H13L22 12 12 22 3 13Z"/><circle cx="8" cy="8" r="1.5"/></svg>Pricing</a>
+<a href="#roas"><svg viewBox="0 0 24 24"><path d="M3 20H21M6 16V12M12 16V9M18 16V4M3 8 9 4"/></svg>ROAS</a></nav>
+<dialog><div class="row"><b>Everqube Seller Tools</b><button id="closeBtn">Close</button></div>
+<p>Open the app online once. When you see “Offline ready”, the calculators can run without a connection.</p>
+<p><b>Android</b> · In Chrome, open the menu, then choose Add to Home screen and Install.</p>
+<p><b>iPhone</b> · In Safari, tap Share, then Add to Home Screen. Turn on Open as Web App if offered.</p>
+<p>Your last valid figures are stored in this browser only. Reset each calculator to remove its saved figures. Anyone using this browser profile may see them.</p>
+<a href="mailto:everqubetech@gmail.com">Contact Everqube</a></dialog>
+<script>
+let idKey;const tools={"cod-profit": {"title": "COD profit calculator", "intro": "Return to origin (RTO) means a shipment comes back before delivery. Enter customer returns as a percentage of delivered orders. The alternative scenario changes only the RTO rate.", "inputs": "<label>Net sale value (\u20b9)<input type=\"number\" name=\"sale\" value=\"999\" min=\"0\" max=\"100000000\" required step=\"any\" inputmode=\"decimal\"></label><label>Product cost (\u20b9)<input type=\"number\" name=\"product\" value=\"450\" min=\"0\" max=\"100000000\" required step=\"any\" inputmode=\"decimal\"></label><label>Shipping + packing (\u20b9)<input type=\"number\" name=\"ship\" value=\"80\" min=\"0\" max=\"100000000\" required step=\"any\" inputmode=\"decimal\"></label><label>Fee per delivery (\u20b9)<input type=\"number\" name=\"fee\" value=\"30\" min=\"0\" max=\"100000000\" required step=\"any\" inputmode=\"decimal\"></label><label>RTO rate %<input type=\"number\" name=\"rto\" value=\"25\" min=\"0\" max=\"100\" required step=\"any\" inputmode=\"decimal\"></label><label>Returns after delivery %<input type=\"number\" name=\"returns\" value=\"10\" min=\"0\" max=\"100\" required step=\"any\" inputmode=\"decimal\"></label><label>Extra cost per RTO (\u20b9)<input type=\"number\" name=\"back\" value=\"60\" min=\"0\" max=\"100000000\" required step=\"any\" inputmode=\"decimal\"></label><label>Extra cost per return (\u20b9)<input type=\"number\" name=\"refund\" value=\"90\" min=\"0\" max=\"100000000\" required step=\"any\" inputmode=\"decimal\"></label><label>Ad cost per shipment (\u20b9)<input type=\"number\" name=\"ad\" value=\"150\" min=\"0\" max=\"100000000\" required step=\"any\" inputmode=\"decimal\"></label><label>Alternative RTO %<input type=\"number\" name=\"alt\" value=\"15\" min=\"0\" max=\"100\" required step=\"any\" inputmode=\"decimal\"></label>", "result": "Break-even ad cost per shipment", "help": "<p>Of 100 cash-on-delivery shipments with 25% RTO, 75 arrive. If 10% of those are returned, you keep 67.5 sales on average. Multiply the kept share by sale value minus product cost. Deduct shipping on every shipment, fees on deliveries and extra costs for each type of return. That leaves \u20b9246.325 per shipment before ads in the example. Totals use unrounded amounts.</p><p>Returned stock is assumed resellable. Include expected damage in the extra costs. The comparison excludes the cost of reducing RTO. Use amounts excluding recoverable taxes.</p>"}, "selling-price": {"title": "Selling price calculator", "intro": "Enter costs per completed sale. Both the platform fee and your target contribution margin are percentages of the selling price.", "inputs": "<label>Product cost (\u20b9)<input type=\"number\" name=\"product\" value=\"400\" min=\"0\" max=\"100000000\" required step=\"any\" inputmode=\"decimal\"></label><label>Shipping + packing (\u20b9)<input type=\"number\" name=\"ship\" value=\"60\" min=\"0\" max=\"100000000\" required step=\"any\" inputmode=\"decimal\"></label><label>Other costs per sale (\u20b9)<input type=\"number\" name=\"other\" value=\"20\" min=\"0\" max=\"100000000\" required step=\"any\" inputmode=\"decimal\"></label><label>Platform fee %<input type=\"number\" name=\"fee\" value=\"15\" min=\"0\" max=\"100\" required step=\"any\" inputmode=\"decimal\"></label><label>Target margin %<input type=\"number\" name=\"margin\" value=\"25\" min=\"0\" max=\"100\" required step=\"any\" inputmode=\"decimal\"></label>", "result": "Target selling price", "help": "<p>With \u20b9480 in costs, a 15% fee and a 25% margin, 60% of each sale must cover costs. Divide \u20b9480 by 0.60 to get \u20b9800. The fee is \u20b9120 and you keep \u20b9200 before fixed overhead.</p><p>Use the actual price after discounts. Include expected advertising and returns in other costs if applicable. Flat fees belong in costs, not the percentage field. Use amounts excluding recoverable taxes.</p>"}, "roas": {"title": "ROAS calculator", "intro": "Use the same period and orders for every field. Enter sales attributed to ads after refunds. Include goods, fulfilment, fees and returns in costs.", "inputs": "<label>Net ad revenue (\u20b9)<input type=\"number\" name=\"revenue\" value=\"50000\" min=\"0\" max=\"100000000\" required step=\"any\" inputmode=\"decimal\"></label><label>Costs excluding ads (\u20b9)<input type=\"number\" name=\"cost\" value=\"35000\" min=\"0\" max=\"100000000\" required step=\"any\" inputmode=\"decimal\"></label><label>Ad spend (\u20b9)<input type=\"number\" name=\"spend\" value=\"10000\" min=\"0\" max=\"100000000\" required step=\"any\" inputmode=\"decimal\"></label>", "result": "Return on ad spend", "help": "<p>\u20b950,000 of revenue divided by \u20b910,000 of ad spend gives 5\u00d7 ROAS. With \u20b935,000 in other variable costs, you can spend up to \u20b915,000 on ads before losing money. Break-even ROAS is \u20b950,000 divided by \u20b915,000, or about 3.33\u00d7.</p><p>The break-even ratio assumes a constant cost share. Positive revenue alone does not guarantee profitable ads. Use amounts excluding recoverable taxes.</p>"}};
+const form=document.querySelector('form');
+const money=v=>v.toLocaleString('en-IN',{style:'currency',currency:'INR'});
+const el=id=>document.getElementById(id);
+function calculate(){
+  const result=el('answer'), rows=el('rows');
+  rows.replaceChildren();
+  function row(title,value){
+    const line=document.createElement('div'), amount=document.createElement('strong');
+    line.className='row';
+    amount.textContent=value;
+    line.append(title,amount);
+    rows.append(line);
+  }
+  if(!form.checkValidity()){
+    result.textContent='Check your inputs';
+    const field=form.querySelector(':invalid');
+    row(field.parentNode.firstChild.textContent,'Enter '+field.min+' to '+field.max);
+    return;
+  }
+  const v=Object.fromEntries(Array.from(new FormData(form),([k,n])=>[k,Number(n)]));
+  if(idKey==='cod-profit'){
+    const kept=r=>(1-r/100)*(1-v.returns/100);
+    const margin=r=>kept(r)*(v.sale-v.product)-v.ship-(1-r/100)*(v.fee+v.returns/100*v.refund)-r/100*v.back;
+    const base=margin(v.rto),net=base-v.ad;
+    result.textContent=base<0?'No break-even':money(base);
+    if(base<0) row('Loss before ads per order',money(-base));
+    row('Kept per 100 shipments',(100*kept(v.rto)).toFixed(2));
+    row('After ads per shipment',money(net));
+    row('After ads per 100 shipments',money(100*net));
+    row('At '+v.alt+'% RTO per 100 shipments',money((margin(v.alt)-v.ad)*100));
+    row('Change per 100 shipments',money((margin(v.alt)-base)*100));
+  }else if(idKey==='selling-price'){
+    const share=100-v.fee-v.margin;
+    if(share<=0){result.textContent='No feasible price';row('Fees plus margin must be below 100%',(100-share)+'%');return}
+    const cost=v.product+v.ship+v.other;
+    if(!cost){result.textContent='Enter a cost above zero';return}
+    const price=cost*100/share;
+    result.textContent=money(price);
+    row('Fixed cost per order',money(cost));
+    row('Platform fee',money(price*v.fee/100));
+    row('Contribution per sale',money(price*v.margin/100));
+    row('Break-even price',money(cost*100/(100-v.fee)));
+  }else{
+    const budget=v.revenue-v.cost;
+    result.textContent=v.spend?(v.revenue/v.spend).toFixed(2)+'×':'No ad spend';
+    row('Break-even ROAS',budget>0?(v.revenue/budget).toFixed(2)+'×':'No positive ad budget');
+    row('Break-even ad budget',budget>=0?money(budget):'Already losing money');
+    row('Contribution after ads',money(budget-v.spend));
+    row('Contribution margin after ads',v.revenue?((budget-v.spend)*100/v.revenue).toFixed(2)+'%':'Undefined');
+  }
+}
+
+const storageKey=()=> 'everqube.mobile.v1.'+idKey;
+function render(){
+ const id=Object.hasOwn(tools,location.hash.slice(1))?location.hash.slice(1):'cod-profit';
+ const tool=tools[id];
+ idKey=id;
+ form.innerHTML=tool.inputs;
+ document.querySelector('h1').textContent=tool.title;
+ el('caption').textContent=tool.result;
+ el('explain').innerHTML='<p>'+tool.intro+'</p>'+tool.help;
+ document.querySelector('details').open=false;
+ document.querySelectorAll('nav a').forEach(link=>{if(link.hash==='#'+id)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')});
+ try{
+ const data=JSON.parse(localStorage.getItem(storageKey())||'null');
+ if(data)for(const field of form.elements)if(typeof data[field.name]==='string')field.value=data[field.name];
+ el('save').textContent=data?'Restored from this device':'Example values · Edit to save on this device';
+ }catch{el('save').textContent='Device storage unavailable'}
+ calculate();window.scrollTo(0,0);
+}
+form.addEventListener('input',()=>{
+ calculate();
+ if(!form.checkValidity()){el('save').textContent='Invalid changes are not saved';return}
+ try{localStorage.setItem(storageKey(),JSON.stringify(Object.fromEntries(new FormData(form))));el('save').textContent='Saved on this device'}catch{el('save').textContent='Device storage unavailable'}
+});
+form.addEventListener('submit',e=>e.preventDefault());
+el('reset').onclick=()=>{form.reset();calculate();try{localStorage.removeItem(storageKey());el('save').textContent='Example values restored'}catch{el('save').textContent='Device storage unavailable'}};
+const modal=document.querySelector('dialog');
+el('helpBtn').onclick=()=>modal.showModal();
+el('closeBtn').onclick=()=>modal.close();
+window.addEventListener('hashchange',render);
+render();
+if('serviceWorker'in navigator){
+ navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{el('status').textContent='Offline ready'}).catch(()=>{el('status').textContent='Online only'});
+}else el('status').textContent='Online only';
+</script></body></html>
