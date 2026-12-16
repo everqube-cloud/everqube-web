@@ -9,9 +9,10 @@ android {
         applicationId = "in.everqube.seller"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
     }
+    buildTypes { getByName("debug") { applicationIdSuffix = ".beta3" } }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
