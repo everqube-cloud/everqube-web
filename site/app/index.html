@@ -29,112 +29,113 @@ nav a[aria-current]{background:#d6f7e7;color:#005a49}
 dialog{color:inherit;width:min(440px,92%);border:none;border-radius:18px;padding:20px}dialog::backdrop{background:#06272199}
 #helpBtn{border-radius:20px;background:#dceee7;padding:6px 14px}small{display:block;color:#41665e;margin-top:10px}
 @media(max-height:520px){#summary{position:static}nav svg{display:none}}
+
+select{width:100%;background:white;color:#123731;padding:12px;font:inherit;font-size:18px;font-weight:700;border-radius:12px;border:1px solid #b9ccc5}
+main{padding-bottom:35px}#status{display:block;margin-top:10px}
+#lang{min-width:62px;justify-content:center}header{gap:4px}
+header b{font-size:14px}#helpBtn{font-size:13px}#summary{margin-top:7px}
+@media(max-width:360px){header{flex-wrap:wrap}form{gap:10px}#helpBtn{padding:5px 10px}}
 </style></head>
 <body><main>
 <header><b><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 64"><path d="M30 2 56 17 30 32 4 17Z" fill="#58cbb0"/><path d="M4 17 30 32 30 62 4 47Z" fill="#086e61"/><path d="M56 17 30 32 30 62 56 47Z" fill="#19a58c"/><path d="M17 10 43 25 M17 25 43 10 M17 25V54 M43 25V54 M4 32 30 47 56 32" stroke="#f5f7fa" stroke-width="2" fill="none"/></svg>
-EVERQUBE</b><button id="helpBtn">App info</button></header>
-<div class="row"><h1></h1><span id="status">Ready</span></div>
+EVERQUBE</b><button id="lang"></button><button id="helpBtn"></button></header>
+<label for="picker" id="choose"></label><select id="picker"></select>
+<span id="status"></span>
 <div id="summary" aria-live="polite"><div id="caption"></div><output id="answer"></output></div>
-<section><div class="row"><b>Your numbers</b><button type="button" id="reset">Reset example</button></div><form autocomplete="off"></form><small id="save"></small></section>
-<section><b>Breakdown</b><div id="rows"></div><p>Estimates in INR before fixed overhead and income tax.</p></section>
-<details><summary>How it works</summary><div id="explain"></div></details>
-<noscript>Enable JavaScript to run these calculators.</noscript>
-</main>
-<nav aria-label="Calculators">
-<a href="#cod-profit"><svg viewBox="0 0 24 24"><path d="M3 7 12 2 21 7V17L12 22 3 17ZM3 7 12 12 21 7M12 12V22M8 5 17 9V13"/></svg>COD</a>
-<a href="#selling-price"><svg viewBox="0 0 24 24"><path d="M3 3H13L22 12 12 22 3 13Z"/><circle cx="8" cy="8" r="1.5"/></svg>Pricing</a>
-<a href="#roas"><svg viewBox="0 0 24 24"><path d="M3 20H21M6 16V12M12 16V9M18 16V4M3 8 9 4"/></svg>ROAS</a></nav>
-<dialog><div class="row"><b>Everqube Seller Tools</b><button id="closeBtn">Close</button></div>
-<p>Open the app online once. When you see “Offline ready”, the calculators can run without a connection.</p>
-<p><b>Android</b> · In Chrome, open the menu, then choose Add to Home screen and Install.</p>
-<p><b>iPhone</b> · In Safari, tap Share, then Add to Home Screen. Turn on Open as Web App if offered.</p>
-<p>Your last valid figures are stored in this browser only. Reset each calculator to remove its saved figures. Anyone using this browser profile may see them.</p>
-<a href="mailto:everqubetech@gmail.com">Contact Everqube</a></dialog>
+<section><div class="row"><b id="numbers"></b><button type="button" id="reset"></button></div><form autocomplete="off"></form><small id="save"></small></section>
+<section><b id="breakdown"></b><div id="rows"></div><p id="foot"></p></section>
+<details><summary id="how"></summary><div id="explain"></div></details>
+<noscript>Enable JavaScript to run these calculators.</noscript></main>
+<dialog><div class="row"><b>Everqube</b><button id="closeBtn"></button></div><p id="install"></p><p id="local"></p><a href="mailto:everqubetech@gmail.com">everqubetech@gmail.com</a></dialog>
 <script>
-let idKey;const tools={"cod-profit": {"title": "COD profit calculator", "intro": "Return to origin (RTO) means a shipment comes back before delivery. Enter customer returns as a percentage of delivered orders. The alternative scenario changes only the RTO rate.", "inputs": "<label>Net sale value (\u20b9)<input type=\"number\" name=\"sale\" value=\"999\" min=\"0\" max=\"100000000\" required step=\"any\" inputmode=\"decimal\"></label><label>Product cost (\u20b9)<input type=\"number\" name=\"product\" value=\"450\" min=\"0\" max=\"100000000\" required step=\"any\" inputmode=\"decimal\"></label><label>Shipping + packing (\u20b9)<input type=\"number\" name=\"ship\" value=\"80\" min=\"0\" max=\"100000000\" required step=\"any\" inputmode=\"decimal\"></label><label>Fee per delivery (\u20b9)<input type=\"number\" name=\"fee\" value=\"30\" min=\"0\" max=\"100000000\" required step=\"any\" inputmode=\"decimal\"></label><label>RTO rate %<input type=\"number\" name=\"rto\" value=\"25\" min=\"0\" max=\"100\" required step=\"any\" inputmode=\"decimal\"></label><label>Returns after delivery %<input type=\"number\" name=\"returns\" value=\"10\" min=\"0\" max=\"100\" required step=\"any\" inputmode=\"decimal\"></label><label>Extra cost per RTO (\u20b9)<input type=\"number\" name=\"back\" value=\"60\" min=\"0\" max=\"100000000\" required step=\"any\" inputmode=\"decimal\"></label><label>Extra cost per return (\u20b9)<input type=\"number\" name=\"refund\" value=\"90\" min=\"0\" max=\"100000000\" required step=\"any\" inputmode=\"decimal\"></label><label>Ad cost per shipment (\u20b9)<input type=\"number\" name=\"ad\" value=\"150\" min=\"0\" max=\"100000000\" required step=\"any\" inputmode=\"decimal\"></label><label>Alternative RTO %<input type=\"number\" name=\"alt\" value=\"15\" min=\"0\" max=\"100\" required step=\"any\" inputmode=\"decimal\"></label>", "result": "Break-even ad cost per shipment", "help": "<p>Of 100 cash-on-delivery shipments with 25% RTO, 75 arrive. If 10% of those are returned, you keep 67.5 sales on average. Multiply the kept share by sale value minus product cost. Deduct shipping on every shipment, fees on deliveries and extra costs for each type of return. That leaves \u20b9246.325 per shipment before ads in the example. Totals use unrounded amounts.</p><p>Returned stock is assumed resellable. Include expected damage in the extra costs. The comparison excludes the cost of reducing RTO. Use amounts excluding recoverable taxes.</p>"}, "selling-price": {"title": "Selling price calculator", "intro": "Enter costs per completed sale. Both the platform fee and your target contribution margin are percentages of the selling price.", "inputs": "<label>Product cost (\u20b9)<input type=\"number\" name=\"product\" value=\"400\" min=\"0\" max=\"100000000\" required step=\"any\" inputmode=\"decimal\"></label><label>Shipping + packing (\u20b9)<input type=\"number\" name=\"ship\" value=\"60\" min=\"0\" max=\"100000000\" required step=\"any\" inputmode=\"decimal\"></label><label>Other costs per sale (\u20b9)<input type=\"number\" name=\"other\" value=\"20\" min=\"0\" max=\"100000000\" required step=\"any\" inputmode=\"decimal\"></label><label>Platform fee %<input type=\"number\" name=\"fee\" value=\"15\" min=\"0\" max=\"100\" required step=\"any\" inputmode=\"decimal\"></label><label>Target margin %<input type=\"number\" name=\"margin\" value=\"25\" min=\"0\" max=\"100\" required step=\"any\" inputmode=\"decimal\"></label>", "result": "Target selling price", "help": "<p>With \u20b9480 in costs, a 15% fee and a 25% margin, 60% of each sale must cover costs. Divide \u20b9480 by 0.60 to get \u20b9800. The fee is \u20b9120 and you keep \u20b9200 before fixed overhead.</p><p>Use the actual price after discounts. Include expected advertising and returns in other costs if applicable. Flat fees belong in costs, not the percentage field. Use amounts excluding recoverable taxes.</p>"}, "roas": {"title": "ROAS calculator", "intro": "Use the same period and orders for every field. Enter sales attributed to ads after refunds. Include goods, fulfilment, fees and returns in costs.", "inputs": "<label>Net ad revenue (\u20b9)<input type=\"number\" name=\"revenue\" value=\"50000\" min=\"0\" max=\"100000000\" required step=\"any\" inputmode=\"decimal\"></label><label>Costs excluding ads (\u20b9)<input type=\"number\" name=\"cost\" value=\"35000\" min=\"0\" max=\"100000000\" required step=\"any\" inputmode=\"decimal\"></label><label>Ad spend (\u20b9)<input type=\"number\" name=\"spend\" value=\"10000\" min=\"0\" max=\"100000000\" required step=\"any\" inputmode=\"decimal\"></label>", "result": "Return on ad spend", "help": "<p>\u20b950,000 of revenue divided by \u20b910,000 of ad spend gives 5\u00d7 ROAS. With \u20b935,000 in other variable costs, you can spend up to \u20b915,000 on ads before losing money. Break-even ROAS is \u20b950,000 divided by \u20b915,000, or about 3.33\u00d7.</p><p>The break-even ratio assumes a constant cost share. Positive revenue alone does not guarantee profitable ads. Use amounts excluding recoverable taxes.</p>"}};
-const form=document.querySelector('form');
-const money=v=>v.toLocaleString('en-IN',{style:'currency',currency:'INR'});
-const el=id=>document.getElementById(id);
-function calculate(){
-  const result=el('answer'), rows=el('rows');
-  rows.replaceChildren();
-  function row(title,value){
-    const line=document.createElement('div'), amount=document.createElement('strong');
-    line.className='row';
-    amount.textContent=value;
-    line.append(title,amount);
-    rows.append(line);
-  }
-  if(!form.checkValidity()){
-    result.textContent='Check your inputs';
-    const field=form.querySelector(':invalid');
-    row(field.parentNode.firstChild.textContent,'Enter '+field.min+' to '+field.max);
-    return;
-  }
-  const v=Object.fromEntries(Array.from(new FormData(form),([k,n])=>[k,Number(n)]));
-  if(idKey==='cod-profit'){
-    const kept=r=>(1-r/100)*(1-v.returns/100);
-    const margin=r=>kept(r)*(v.sale-v.product)-v.ship-(1-r/100)*(v.fee+v.returns/100*v.refund)-r/100*v.back;
-    const base=margin(v.rto),net=base-v.ad;
-    result.textContent=base<0?'No break-even':money(base);
-    if(base<0) row('Loss before ads per order',money(-base));
-    row('Kept per 100 shipments',(100*kept(v.rto)).toFixed(2));
-    row('After ads per shipment',money(net));
-    row('After ads per 100 shipments',money(100*net));
-    row('At '+v.alt+'% RTO per 100 shipments',money((margin(v.alt)-v.ad)*100));
-    row('Change per 100 shipments',money((margin(v.alt)-base)*100));
-  }else if(idKey==='selling-price'){
-    const share=100-v.fee-v.margin;
-    if(share<=0){result.textContent='No feasible price';row('Fees plus margin must be below 100%',(100-share)+'%');return}
-    const cost=v.product+v.ship+v.other;
-    if(!cost){result.textContent='Enter a cost above zero';return}
-    const price=cost*100/share;
-    result.textContent=money(price);
-    row('Fixed cost per order',money(cost));
-    row('Platform fee',money(price*v.fee/100));
-    row('Contribution per sale',money(price*v.margin/100));
-    row('Break-even price',money(cost*100/(100-v.fee)));
-  }else{
-    const budget=v.revenue-v.cost;
-    result.textContent=v.spend?(v.revenue/v.spend).toFixed(2)+'×':'No ad spend';
-    row('Break-even ROAS',budget>0?(v.revenue/budget).toFixed(2)+'×':'No positive ad budget');
-    row('Break-even ad budget',budget>=0?money(budget):'Already losing money');
-    row('Contribution after ads',money(budget-v.spend));
-    row('Contribution margin after ads',v.revenue?((budget-v.spend)*100/v.revenue).toFixed(2)+'%':'Undefined');
-  }
+const spec={"KEYS": ["cod-profit", "selling-price", "roas", "break-even", "discount", "reorder"], "TITLES": ["COD profit|सीओडी मुनाफ़ा", "Selling price|बिक्री मूल्य", "Return on ad spend|विज्ञापन खर्च पर बिक्री", "Break-even units|लागत वसूली", "Discount impact|छूट का असर", "Reorder point|दोबारा ऑर्डर"], "HELP": ["RTO means returned before delivery. Customer return rate is a share of deliveries. Returned stock is assumed resellable. Include damage in extra costs.|आरटीओ यानी डिलीवरी से पहले लौटा पार्सल। ग्राहक वापसी की दर केवल डिलीवर हुए ऑर्डर पर लागू होती है। खराब माल का नुकसान अतिरिक्त खर्च में जोड़ें।", "Fees and target margin are percentages of selling price. Enter costs for one completed sale.|शुल्क और लक्ष्य मार्जिन बिक्री मूल्य के प्रतिशत हैं। एक सफल बिक्री की लागत भरें।", "Use sales after refunds and variable costs for the same orders and period. ROAS measures revenue per rupee of ad spend.|एक ही अवधि के ऑर्डर की रिफंड के बाद की बिक्री और परिवर्ती खर्च भरें। ROAS विज्ञापन पर खर्च किए हर रुपये की बिक्री बताता है।", "Fixed costs divided by contribution per unit, rounded up. Use the same period for costs and expected sales.|स्थायी खर्च को प्रति इकाई बचत से भाग देकर अगली पूरी संख्या लेते हैं। खर्च और बिक्री एक ही अवधि के भरें।", "Assumes no change in unit costs or fees when the price changes. Required units preserve total contribution before fixed costs.|मान लिया है कि छूट देने पर प्रति इकाई खर्च और शुल्क नहीं बदलते। ज़रूरी बिक्री पहले जितनी कुल बचत बनाए रखने के लिए है।", "Reorder when available stock reaches expected sales during delivery time plus safety stock. Exclude reserved stock. Assumes no orders in transit.|डिलीवरी के दौरान अनुमानित बिक्री और सुरक्षा स्टॉक के योग तक स्टॉक घटने पर नया ऑर्डर दें। पहले से बुक माल हटाएँ। रास्ते में कोई ऑर्डर नहीं माना गया है।"], "FIELDS": [["sale:Net sale value|बिक्री मूल्य", "product:Product cost|माल की लागत", "ship:Shipping + packing|शिपिंग और पैकिंग", "fee:Fee per delivery|प्रति डिलीवरी शुल्क", "rto:RTO rate|आरटीओ दर", "returns:Returns after delivery|डिलीवरी के बाद वापसी", "back:Extra per RTO|प्रति आरटीओ खर्च", "refund:Extra per return|प्रति वापसी खर्च", "ad:Ad cost per order|प्रति ऑर्डर विज्ञापन खर्च", "alt:Alternative RTO|दूसरी आरटीओ दर"], ["product:Product cost|माल की लागत", "ship:Shipping + packing|शिपिंग और पैकिंग", "other:Other costs|अन्य खर्च", "fee:Platform fee|प्लैटफ़ॉर्म शुल्क", "margin:Target margin|लक्ष्य मार्जिन"], ["revenue:Net sales|शुद्ध बिक्री", "cost:Costs excluding ads|विज्ञापन के बिना खर्च", "spend:Ad spend|विज्ञापन खर्च"], ["fixed:Fixed costs|स्थायी खर्च", "price:Price per unit|प्रति इकाई मूल्य", "cost:Cost per unit|प्रति इकाई खर्च", "qty:Expected units sold|अनुमानित बिक्री (इकाई)"], ["price:Original price|मूल कीमत", "rate:Discount|छूट", "cost:Cost per unit|प्रति इकाई खर्च", "qty:Original units sold|पहले बिकी इकाइयाँ"], ["daily:Units sold per day|रोज़ की औसत बिक्री", "lead:Delivery days|डिलीवरी के दिन", "buffer:Safety stock|सुरक्षा स्टॉक", "stock:Available units|उपलब्ध स्टॉक"]], "TYPES": ["rrrr%%rrr%", "rrr%%", "rrr", "rrrn", "r%rn", "dnnn"], "START": [[999, 450, 80, 30, 25, 10, 60, 90, 150, 15], [400, 60, 20, 15, 25], [50000, 35000, 10000], [30000, 500, 300, 200], [1000, 15, 600, 100], [12, 7, 20, 90]], "LABELS": [["Break-even ads per order|प्रति ऑर्डर विज्ञापन की सीमा", "Kept per 100 orders|100 में अंतिम बिक्री", "After ads per order|विज्ञापन के बाद प्रति ऑर्डर बचत", "After ads per 100|100 पर कुल बचत", "At alternative RTO per 100|दूसरी दर पर 100 की बचत", "Change per 100|100 पर अंतर"], ["Target price|लक्ष्य बिक्री मूल्य", "Cost per sale|प्रति बिक्री लागत", "Platform fee|प्लैटफ़ॉर्म शुल्क", "Contribution per sale|प्रति बिक्री बचत", "Break-even price|लागत वसूली मूल्य"], ["ROAS|विज्ञापन खर्च का गुणक", "Break-even ROAS|लागत वसूली का गुणक", "Ad budget ceiling|विज्ञापन खर्च की सीमा", "After ads|विज्ञापन के बाद बचत", "Margin after ads|विज्ञापन के बाद मार्जिन"], ["Minimum units to sell|न्यूनतम बिक्री (इकाई)", "Contribution per unit|प्रति इकाई बचत", "Expected profit or loss|अनुमानित लाभ या हानि"], ["Price after discount|छूट के बाद मूल्य", "Saving for buyer|ग्राहक की बचत", "Contribution per unit|प्रति इकाई बचत", "Units for same earnings|समान कमाई के लिए बिक्री (इकाई)"], ["Reorder at this stock|इस स्टॉक पर ऑर्डर दें", "Demand during lead time|डिलीवरी तक की माँग", "Units above threshold|सीमा से अधिक इकाइयाँ", "Action|अगला कदम"]], "FORMAT": ["rdrrrr", "rrrrr", "xxrr%", "nrr", "rrrn", "ndna"]};
+const el=id=>document.getElementById(id),form=document.querySelector('form');
+let hi=false,tool=0,offline=false;
+try{hi=localStorage.getItem('eq.lang')==='hi'}catch{}
+const tr=s=>s.split('|')[hi?1:0];
+const key=()=> 'everqube.mobile.v1.'+spec.KEYS[tool];
+const money=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'});
+function calc(i,x){
+ const [a,b,c,d]=x,na=NaN;
+ const cod=r=>(1-r/100)*((1-x[5]/100)*(a-b)-d-x[5]/100*x[7])-c-r/100*x[6];
+ const units=(a,b)=>Math.ceil(a/b);
+ if(i===0){
+  const m=cod(x[4]),z=cod(x[9]);
+  return [m<0?na:m,(100-x[4])*(1-x[5]/100),m-x[8],100*(m-x[8]),100*(z-x[8]),100*(z-m)];
+ }
+ if(i===1){
+  const k=a+b+c,share=100-d-x[4];
+  if(share<=0||k===0)return [na];
+  const p=k*100/share;
+  return [p,k,p*d/100,p*x[4]/100,k*100/(100-d)];
+ }
+ if(i===2){const m=a-b;return [c>0?a/c:na,m>0?a/m:na,m>=0?m:na,m-c,a>0?(m-c)*100/a:na]}
+ if(i===3)return [a===0?0:b>c?units(a,b-c):na,b-c,(b-c)*d-a];
+ if(i===4){const v=a*(100-b)/100;return [v,a-v,v-c,d===0?0:v>c&&a>c?units(d*(a-c),v-c):na]}
+ const p=Math.ceil(a*b+c);return [p,a*b,d-p,d<=p?1:0];
 }
-
-const storageKey=()=> 'everqube.mobile.v1.'+idKey;
+function display(n,i){
+ if(!Number.isFinite(n)){
+  if(tool===0)return tr('Loss before ads|विज्ञापन से पहले घाटा');
+  if(tool===1)return tr('Check costs and margin|लागत और मार्जिन जाँचें');
+  if(tool===2&&i===0)return tr('No ad spend|विज्ञापन खर्च शून्य');
+  return tr('Not feasible|संभव नहीं');
+ }
+ const type=spec.FORMAT[tool][i];
+ if(type==='r')return money.format(n);
+ if(type==='a')return n?tr('Reorder now|अभी ऑर्डर दें'):tr('Stock sufficient|पर्याप्त स्टॉक');
+ if(type==='n')return n.toLocaleString('en-IN');
+ return n.toFixed(2)+(type==='x'?'×':type==='%'?'%':'');
+}
+function calculate(){
+ el('rows').replaceChildren();
+ if(!form.checkValidity()){
+  const bad=form.querySelector(':invalid');
+  el('answer').textContent=tr('Check input|मान जाँचें')+' · '+bad.parentNode.firstChild.textContent;
+  el('save').textContent=tr('Invalid entries are not saved|गलत मान सेव नहीं होते');return false;
+ }
+ const result=calc(tool,Array.from(form.elements,f=>Number(f.value)));
+ result.forEach((v,i)=>{
+  if(i===0){el('answer').textContent=display(v,i);return}
+  const line=document.createElement('div'),strong=document.createElement('strong');
+  strong.textContent=display(v,i);line.className='row';
+  line.append(tr(spec.LABELS[tool][i]),strong);el('rows').append(line);
+ });
+ return true;
+}
+function statusLabel(){el('status').textContent=offline?tr('Offline ready|ऑफ़लाइन तैयार'):tr('Online mode|ऑनलाइन मोड')}
 function render(){
- const id=Object.hasOwn(tools,location.hash.slice(1))?location.hash.slice(1):'cod-profit';
- const tool=tools[id];
- idKey=id;
- form.innerHTML=tool.inputs;
- document.querySelector('h1').textContent=tool.title;
- el('caption').textContent=tool.result;
- el('explain').innerHTML='<p>'+tool.intro+'</p>'+tool.help;
+ tool=Math.max(0,spec.KEYS.indexOf(location.hash.slice(1)));
+ document.documentElement.lang=hi?'hi':'en-IN';
+ const labels={choose:'Choose calculator|कैलकुलेटर चुनें',lang:'हिन्दी|English',helpBtn:'App info|जानकारी',numbers:'Your numbers|अपने आँकड़े',reset:'Reset example|रीसेट करें',breakdown:'Breakdown|विवरण',foot:'Estimates in INR. Check your actual costs.|रुपयों में अनुमान। अपनी वास्तविक लागत जाँचें।',how:'How it works|गणना कैसे होती है',closeBtn:'Close|बंद करें',install:'Open online once. In Chrome on Android use Add to Home screen. In Safari on iPhone tap Share, then Add to Home Screen. Wait for Offline ready before going offline.|पहली बार इंटरनेट से खोलें। Android में Chrome मेन्यू से या iPhone में Safari के शेयर विकल्प से होम स्क्रीन पर जोड़ें। ऑफ़लाइन तैयार दिखने तक प्रतीक्षा करें।',local:'Figures stay in this browser. Reset each calculator to clear its saved inputs.|आँकड़े इसी ब्राउज़र में रहते हैं। सेव किए गए मान हटाने के लिए हर कैलकुलेटर रीसेट करें।'};
+ for(const [id,s] of Object.entries(labels))el(id).textContent=tr(s);
+ statusLabel();
+ el('picker').replaceChildren(...spec.TITLES.map((v,i)=>new Option(tr(v),spec.KEYS[i])));
+ el('picker').selectedIndex=tool;
+ el('caption').textContent=tr(spec.LABELS[tool][0]);
+ el('explain').textContent=tr(spec.HELP[tool]);
  document.querySelector('details').open=false;
- document.querySelectorAll('nav a').forEach(link=>{if(link.hash==='#'+id)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')});
- try{
- const data=JSON.parse(localStorage.getItem(storageKey())||'null');
- if(data)for(const field of form.elements)if(typeof data[field.name]==='string')field.value=data[field.name];
- el('save').textContent=data?'Restored from this device':'Example values · Edit to save on this device';
- }catch{el('save').textContent='Device storage unavailable'}
+ let saved=null;
+ try{saved=JSON.parse(localStorage.getItem(key()))}catch{}
+ form.replaceChildren();
+ spec.FIELDS[tool].forEach((field,i)=>{
+  const [name,label]=field.split(':'),kind=spec.TYPES[tool][i];
+  const wrap=document.createElement('label'),input=document.createElement('input');
+  Object.assign(input,{name,type:'number',min:'0',max:kind==='%'?'100':'100000000',required:true,step:kind==='n'?'1':'any',inputMode:kind==='n'?'numeric':'decimal',defaultValue:String(spec.START[tool][i])});
+  input.value=saved?.[name]??input.defaultValue;
+  wrap.append(tr(label)+(kind==='r'?' (₹)':kind==='%'?' (%)':''),input);
+  form.append(wrap);
+ });
+ el('save').textContent=saved?tr('Restored from this device|सेव किए गए आँकड़े'):tr('Example values|उदाहरण के आँकड़े');
  calculate();window.scrollTo(0,0);
 }
-form.addEventListener('input',()=>{
- calculate();
- if(!form.checkValidity()){el('save').textContent='Invalid changes are not saved';return}
- try{localStorage.setItem(storageKey(),JSON.stringify(Object.fromEntries(new FormData(form))));el('save').textContent='Saved on this device'}catch{el('save').textContent='Device storage unavailable'}
-});
-form.addEventListener('submit',e=>e.preventDefault());
-el('reset').onclick=()=>{form.reset();calculate();try{localStorage.removeItem(storageKey());el('save').textContent='Example values restored'}catch{el('save').textContent='Device storage unavailable'}};
-const modal=document.querySelector('dialog');
-el('helpBtn').onclick=()=>modal.showModal();
-el('closeBtn').onclick=()=>modal.close();
-window.addEventListener('hashchange',render);
-render();
-if('serviceWorker'in navigator){
- navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{el('status').textContent='Offline ready'}).catch(()=>{el('status').textContent='Online only'});
-}else el('status').textContent='Online only';
+el('picker').onchange=e=>location.hash=e.target.value;
+el('lang').onclick=()=>{hi=!hi;try{localStorage.setItem('eq.lang',hi?'hi':'en')}catch{}render()};
+form.oninput=()=>{if(calculate())try{localStorage.setItem(key(),JSON.stringify(Object.fromEntries(new FormData(form))));el('save').textContent=tr('Saved on this device|इस डिवाइस पर सेव हुआ')}catch{el('save').textContent=tr('Storage unavailable|स्टोरेज उपलब्ध नहीं')}};
+form.onsubmit=e=>e.preventDefault();
+el('reset').onclick=()=>{try{localStorage.removeItem(key())}catch{}form.reset();el('save').textContent=tr('Example values|उदाहरण के आँकड़े');calculate()};
+el('helpBtn').onclick=()=>document.querySelector('dialog').showModal();
+el('closeBtn').onclick=()=>document.querySelector('dialog').close();
+window.addEventListener('hashchange',render);render();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{offline=true;statusLabel()}).catch(statusLabel);
 </script></body></html>

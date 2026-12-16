@@ -1,4 +1,4 @@
-const prefix='everqube-seller-app-', version=prefix+'2';
+const prefix='everqube-seller-app-', version=prefix+'3';
 const root=self.registration.scope;
 const assets=['./','manifest.webmanifest','icon192.png','icon512.png'].map(path=>new URL(path,root).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
