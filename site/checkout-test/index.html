@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Test checkout | Everqube</title><link rel="stylesheet" href="/style.css"></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Test checkout | Everqube</title><link rel="stylesheet" href="/style.css"><style>[hidden]{display:none!important}</style></head>
 <body><main class="wrap"><section class="info"><div class="kicker">Everqube · Test mode only</div><h1>Margin Audit</h1><p>Simulated one-time payment of <strong>₹499 INR</strong>. No money moves. Use only Razorpay test details. This test issues a sample receipt, not the paid download.</p>
 <p id="status" role="status">Checking test setup…</p><div class="inline"><button id="pay" disabled>Test Razorpay checkout</button><button id="retry" hidden>Verify again</button><a id="receipt" hidden download="everqube-test-receipt.txt">Download test receipt</a></div>
 <p>Opening checkout loads Razorpay’s payment widget. Use a single tab and finish within 30 minutes.</p><a href="/pricing/">Back to the pricing preview</a></section></main>
@@ -30,7 +30,7 @@ pay.onclick=async()=>{
  }catch(e){say(e.message);pay.disabled=false}
 };
 api().then(r=>r.json()).then(s=>{
- if(s.ready===true&&s.mode==='test'){pay.disabled=false;say('Test checkout is ready.')}
+ if(s.ready===true&&s.mode==='test'){pay.disabled=false;say('Test keys configured. Open checkout to verify the Razorpay connection.')}
  else say('Waiting for Razorpay test keys in Cloudflare Preview. Checkout is disabled.')
 }).catch(()=>say('Test service unavailable. Checkout is disabled.'));
 </script></body></html>
