@@ -31,6 +31,6 @@ pay.onclick=async()=>{
 };
 api().then(r=>r.json()).then(s=>{
  if(s.ready===true&&s.mode==='test'){pay.disabled=false;say('Test keys configured. Open checkout to verify the Razorpay connection.')}
- else say('Waiting for Razorpay test keys in Cloudflare Preview. Checkout is disabled.')
+ else say('Test checkout is disabled. '+(s.config?.join(', ')||'Check the Cloudflare Preview settings.'))
 }).catch(()=>say('Test service unavailable. Checkout is disabled.'));
 </script></body></html>
