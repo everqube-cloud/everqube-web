@@ -1,10 +1,26 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Test checkout | Everqube</title><link rel="stylesheet" href="/style.css"><style>[hidden]{display:none!important}</style></head>
-<body><main class="wrap"><section class="info"><div class="kicker">Everqube · Test mode only</div><h1>Margin Audit</h1><p>Simulated one-time payment of <strong>₹499 INR</strong>. No money moves. Use only Razorpay test details. This test issues a sample receipt, not the paid download.</p>
-<p id="status" role="status">Checking test setup…</p><div class="inline"><button id="pay" disabled>Test Razorpay checkout</button><button id="retry" hidden>Verify again</button><a id="receipt" hidden download="everqube-test-receipt.txt">Download test receipt</a></div>
-<p>Opening checkout loads Razorpay’s payment widget. Use a single tab and finish within 30 minutes.</p><a href="/pricing/">Back to the pricing preview</a></section></main>
+<body><main class="wrap"><section class="info"><div class="kicker">Everqube · Test mode only</div><h1>Margin Audit</h1><p>Simulated one-time payment of <strong>₹499 INR</strong>. No money moves. Use only Razorpay test details. A successful test unlocks a sample receipt and a three-product CSV. The paid software stays private.</p>
+<p id="status" role="status">Checking test setup…</p><div class="inline"><button id="pay" disabled>Test Razorpay checkout</button><button id="retry" hidden>Verify again</button><a id="receipt" hidden download="everqube-test-receipt.txt">Download test receipt</a><button id="sample" hidden>Download sample CSV</button></div>
+<p>Opening checkout loads Razorpay’s payment widget. Use a single tab and finish within 30 minutes.</p><p><a href="/terms/#delivery">Delivery, cancellations and refunds</a> · <a href="/privacy/">Privacy</a></p><a href="/pricing/">Back to the pricing preview</a></section></main>
 <script>
 const el=id=>document.getElementById(id),pay=el('pay'),retry=el('retry'),receipt=el('receipt'),say=s=>el('status').textContent=s;
 let result;
+const sample=el('sample');
+sample.onclick=async()=>{
+ sample.disabled=true;
+ say('Checking payment status before download…');
+ try{
+  const response=await api({action:'download'});
+  if(!response.headers.get('content-type')?.startsWith('text/csv'))throw Error('Sample unavailable.');
+  const link=document.createElement('a');
+  link.download='everqube-sample-audit.csv';
+  link.href=URL.createObjectURL(await response.blob());
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+  say('Sample CSV requested. Check your downloads. No funds were collected.');
+ }catch(e){say(e.message)}
+ finally{sample.disabled=false}
+};
 async function api(payload){
  const res=await fetch('/api/razorpay-test',payload?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:{cache:'no-store'});
  if(!res.ok)throw Error((await res.json()).error||'Test service unavailable.');
@@ -15,7 +31,7 @@ async function verify(){
  try{
  const res=await api({...result,action:'verify'});
  if(!res.headers.get('content-type')?.startsWith('text/plain'))throw Error('Receipt unavailable.');
- receipt.href=URL.createObjectURL(await res.blob());receipt.hidden=false;say('Test capture verified. No funds were collected.');result=null;
+ receipt.href=URL.createObjectURL(await res.blob());receipt.hidden=false;sample.hidden=false;say('Test capture verified. Download the sample within 15 minutes in this tab. No funds were collected.');result=null;
  }catch(e){say(e.message);retry.hidden=false}
 }
 retry.onclick=verify;
@@ -34,3 +50,4 @@ api().then(r=>r.json()).then(s=>{
  else say('Test checkout is disabled. '+(s.config?.join(', ')||'Check the Cloudflare Preview settings.'))
 }).catch(()=>say('Test service unavailable. Checkout is disabled.'));
 </script></body></html>
+

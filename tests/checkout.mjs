@@ -30,5 +30,28 @@ for(patch of [{currency:'USD'},{amount:1},{order_id:'order_x'},{id:'pay_wrong'},
 patch={status:'authorized',captured:false};assert.equal((await run(good)).status,409);
 patch={};fail=true;assert.equal((await run(good)).status,502);
 fail=false;const ok=await run(good);assert.equal(ok.status,200);assert.match(await ok.text(),/TEST RECEIPT/);
-assert.match(ok.headers.get('set-cookie'),/Max-Age=0/);
-console.log('Mocked checkout checks passed');
+const dl={action:'download'},grant=ok.headers.get('set-cookie');
+assert.match(grant,/Max-Age=900; Secure; HttpOnly; SameSite=Strict; Path=\//);
+const count=calls;
+for(current of [current,'',grant.split(';')[0].replace('pay_test','pay_changed'),grant.split(';')[0]+'.bad']){
+ assert.equal((await run(dl)).status,403);
+}
+assert.equal(calls,count);
+current=grant.split(';')[0];
+assert.equal((await run(good)).status,403);
+const sample=await run(dl);
+assert.equal(sample.status,200);
+assert.match(sample.headers.get('cache-control'),/no-store/);
+assert.match(sample.headers.get('content-disposition'),/sample-audit.csv/);
+const rows=(await sample.text()).trim().split('\r\n').slice(1);
+assert.equal(rows.length,3);
+for(const line of rows){
+ const [price,cost,fee,profit,margin,target,required]=line.split(',').slice(1).map(Number);
+ assert.equal(price-cost-price*fee/100,profit);
+ assert.equal(profit*100/price,margin);
+ assert.equal(Math.ceil(cost*10000/(100-target-fee))/100,required);
+}
+for(patch of [{amount_refunded:1},{refund_status:'full'},{status:'failed'},{currency:'USD'},{amount:1},{order_id:'order_other'}])assert((await run(dl)).status>=400);
+patch={};fail=true;assert.equal((await run(dl)).status,502);fail=false;
+const clock=Date.now;Date.now=()=>clock()+901000;assert.equal((await run(dl)).status,403);Date.now=clock;
+console.log('Checkout, delivery, tampering, refund, expiry and sample arithmetic checks passed');
