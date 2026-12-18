@@ -1,0 +1,47 @@
+// Test-only Pages Function. Never serves a paid file or accepts a live key.
+const host='razorpay-test.everqube-web.pages.dev';
+const amount=49900,currency='INR',encoder=new TextEncoder();
+const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex'};
+const json=(data,status=200,extra={})=>Response.json(data,{status,headers:{...headers,...extra}});
+const failure=(status,error)=>json({error},status);
+const hex=ab=>Array.from(new Uint8Array(ab),n=>n.toString(16).padStart(2,'0')).join('');
+async function verify(key,signature,message){
+ return typeof signature==='string'&&/^[a-f0-9]{64}$/.test(signature)&&crypto.subtle.verify('HMAC',key,Uint8Array.from(signature.match(/../g),v=>parseInt(v,16)),encoder.encode(message))
+}
+export async function onRequest({request,env}){
+ const url=new URL(request.url);
+ if(url.host!==host||url.protocol!=='https:')return failure(404,'Disabled');
+ const id=env.RAZORPAY_TEST_KEY_ID,secret=env.RAZORPAY_TEST_KEY_SECRET;
+ const ready=typeof id==='string'&&/^rzp_test_[a-zA-Z0-9]+$/.test(id)&&typeof secret==='string'&&secret.length>=12;
+ if(request.method==='GET')return json({ready,amount,currency,mode:'test'});
+ if(request.method!=='POST'||request.headers.get('Origin')!==url.origin||request.headers.get('Content-Type')!=='application/json')return failure(403,'Invalid request');
+ if(!ready)return failure(503,'Test credentials are not configured.');
+ if(Number(request.headers.get('content-length'))>2048)return failure(413,'Request too large');
+ const body=await request.json().catch(()=>null);
+ if(!body)return failure(400,'Invalid request');
+ const key=await crypto.subtle.importKey('raw',encoder.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['verify','sign']);
+ const api=async(path,data)=>{
+  const response=await fetch('https://api.razorpay.com/v1/'+path,{method:data?'POST':'GET',headers:{'Authorization':'Basic '+btoa(id+':'+secret),'Content-Type':'application/json'},redirect:'error',body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(10000)});
+  if(!response.ok)throw Error('Provider unavailable');
+  return response.json()
+ };
+ const cookie='__Host-eqtest',flags='; Secure; HttpOnly; SameSite=Strict; Path=/';
+ try{
+  if(body.action==='order'){
+   const order=await api('orders',{amount,currency,receipt:'eq_'+crypto.randomUUID(),notes:{product:'margin-audit-sandbox'}});
+   if(!/^order_[a-zA-Z0-9]+$/.test(order.id)||order.amount!==amount||order.currency!==currency||order.status!=='created')return failure(502,'Unexpected order');
+   const session=order.id+'.'+(Date.now()+1800000);
+   const sig=hex(await crypto.subtle.sign('HMAC',key,encoder.encode('eq-test:'+session)));
+   return json({id:order.id,key:id,amount,currency},200,{'Set-Cookie':cookie+'='+session+'.'+sig+'; Max-Age=1800'+flags})
+  }
+  if(body.action!=='verify')return failure(400,'Unknown action');
+  const token=(request.headers.get('Cookie')||'').split(';').map(v=>v.trim()).find(v=>v.startsWith(cookie+'='))?.slice(cookie.length+1)||'';
+  const [order,expires,mac]=token.split('.');
+  const payment=body.razorpay_payment_id;
+  if(!/^order_[a-zA-Z0-9]+$/.test(order)||!(Number(expires)>Date.now())||!await verify(key,mac,'eq-test:'+order+'.'+expires)||order!==body.razorpay_order_id||typeof payment!=='string'||!/^pay_[a-zA-Z0-9]+$/.test(payment)||!await verify(key,body.razorpay_signature,order+'|'+payment))return failure(403,'Verification failed or the test session expired.');
+  const p=await api('payments/'+payment);
+  if(p.id!==payment||p.order_id!==order||p.amount!==amount||p.currency!==currency||p.amount_refunded!==0||p.refund_status!=null)return failure(403,'Payment details do not match.');
+  if(p.status!=='captured'||p.captured!==true)return failure(409,'Payment is not captured. Check test status before retrying verification.');
+  return new Response('EVERQUBE TEST RECEIPT\nMargin Audit sandbox · INR 499\nSimulated only. No money collected. No product entitlement.\n',{headers:{...headers,'Content-Type':'text/plain; charset=utf-8','Content-Disposition':'attachment; filename="everqube-test-receipt.txt"','Set-Cookie':cookie+'=; Max-Age=0'+flags}})
+ }catch{return failure(502,'Unable to confirm with Razorpay. Check test credentials and try again.')}
+}

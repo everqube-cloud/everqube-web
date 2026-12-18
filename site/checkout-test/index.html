@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Test checkout | Everqube</title><link rel="stylesheet" href="/style.css"></head>
+<body><main class="wrap"><section class="info"><div class="kicker">Everqube · Test mode only</div><h1>Margin Audit</h1><p>Simulated one-time payment of <strong>₹499 INR</strong>. No money moves. Use only Razorpay test details. This test issues a sample receipt, not the paid download.</p>
+<p id="status" role="status">Checking test setup…</p><div class="inline"><button id="pay" disabled>Test Razorpay checkout</button><button id="retry" hidden>Verify again</button><a id="receipt" hidden download="everqube-test-receipt.txt">Download test receipt</a></div>
+<p>Opening checkout loads Razorpay’s payment widget. Use a single tab and finish within 30 minutes.</p><a href="/pricing/">Back to the pricing preview</a></section></main>
+<script>
+const el=id=>document.getElementById(id),pay=el('pay'),retry=el('retry'),receipt=el('receipt'),say=s=>el('status').textContent=s;
+let result;
+async function api(payload){
+ const res=await fetch('/api/razorpay-test',payload?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:{cache:'no-store'});
+ if(!res.ok)throw Error((await res.json()).error||'Test service unavailable.');
+ return res
+}
+async function verify(){
+ retry.hidden=true;pay.disabled=true;say('Verifying the test payment…');
+ try{
+ const res=await api({...result,action:'verify'});
+ if(!res.headers.get('content-type')?.startsWith('text/plain'))throw Error('Receipt unavailable.');
+ receipt.href=URL.createObjectURL(await res.blob());receipt.hidden=false;say('Test capture verified. No funds were collected.');result=null;
+ }catch(e){say(e.message);retry.hidden=false}
+}
+retry.onclick=verify;
+pay.onclick=async()=>{
+ pay.disabled=true;say('Opening the test checkout…');
+ try{
+ if(!window.Razorpay)await new Promise((ok,fail)=>{const script=document.createElement('script');script.src='https://checkout.razorpay.com/v1/checkout.js';script.onload=ok;script.onerror=()=>fail(Error('Checkout script unavailable.'));document.head.append(script)});
+ const o=await (await api({action:'order'})).json();
+ if(!/^rzp_test_/.test(o.key)||o.amount!==49900||o.currency!=='INR')throw Error('Unexpected test order.');
+ const checkout=new Razorpay({key:o.key,amount:o.amount,currency:o.currency,order_id:o.id,name:'Everqube',description:'Margin Audit · test receipt',theme:{color:'#007764'},handler:r=>{result=r;verify()},modal:{ondismiss:()=>{if(!result&&receipt.hidden){pay.disabled=false;say('Checkout closed. No verified receipt.')}}}});
+ checkout.on('payment.failed',()=>say('Test payment failed. No receipt issued.'));checkout.open();
+ }catch(e){say(e.message);pay.disabled=false}
+};
+api().then(r=>r.json()).then(s=>{
+ if(s.ready===true&&s.mode==='test'){pay.disabled=false;say('Test checkout is ready.')}
+ else say('Waiting for Razorpay test keys in Cloudflare Preview. Checkout is disabled.')
+}).catch(()=>say('Test service unavailable. Checkout is disabled.'));
+</script></body></html>
