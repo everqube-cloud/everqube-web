@@ -41,3 +41,9 @@ section{margin-bottom:34px}section .row h2{margin:0}
 @media(max-width:800px){.hero,.grid,.cards{grid-template-columns:1fr}.hero{padding:34px 0 16px;gap:0}.hero svg{max-width:350px;margin:auto}.hero p{font-size:16px;margin:16px 0}.brand{font-size:15px;gap:6px}nav{gap:12px;height:64px}nav .brand img{width:28px}section,article,.card{padding:18px}form{gap:13px}.grid{gap:12px}section{margin:0 0 20px}.grid section{margin:0}footer{margin-top:22px;gap:15px}.intro{padding-top:28px}.info{margin-top:22px}footer span{width:100%}}
 @media(max-width:360px){nav a:last-child{display:none}form{grid-template-columns:1fr}}
 .card .row span{width:12px;height:12px;border-right:2px solid #007764;border-top:2px solid #007764;transform:rotate(45deg);margin-right:4px}
+
+.exchange{display:flex;gap:18px;align-items:center;color:#365b52;margin:8px 0 24px;font-size:14px}
+.exchange label{flex-direction:row;align-items:center}
+select{font:inherit;color:#006452;border:1px solid #99bfb4;border-radius:9px;padding:10px;background:white}
+form label:has(.cc){display:block}form label input{display:block;margin-top:6px}
+@media(max-width:550px){nav a[href="/about/"],nav a[href="/#tools"]{display:none}nav a[href="/app/"]{display:block}.exchange{display:grid;gap:8px}}
