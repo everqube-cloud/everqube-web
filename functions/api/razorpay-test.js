@@ -19,7 +19,7 @@ export async function onRequest({request,env}){
   else if(!/^rzp_test_[a-zA-Z0-9]+$/.test(id))config.push('invalid test ID format');
   if(!secret)config.push('missing test secret');
   else if(secret.length<12)config.push('invalid test secret format');
-  return json({ready,amount,currency,mode:'test',config})
+  return json({ready,amount,currency,mode:'test',revision:3,config})
  }
  if(request.method!=='POST'||request.headers.get('Origin')!==url.origin||request.headers.get('Content-Type')!=='application/json')return failure(403,'Invalid request');
  if(!ready)return failure(503,'Test credentials are not configured.');
@@ -32,16 +32,24 @@ export async function onRequest({request,env}){
   problem='Check for unsupported characters in the test secret.';
   const auth=btoa(id+':'+secret);
   problem='Test gateway connection failed.';
-  const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),20000);
+  let timer;
+  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new DOMException('Timeout','TimeoutError')),20000)});
   try{
-  const response=await fetch('https://api.razorpay.com/v1/'+path,{method:data?'POST':'GET',headers:{'Authorization':'Basic '+auth,'Content-Type':'application/json'},redirect:'manual',body:data?JSON.stringify(data):undefined,signal:controller.signal});
+  const response=await Promise.race([deadline,fetch('https://api.razorpay.com/v1/'+path,{method:data?'POST':'GET',headers:{'Authorization':'Basic '+auth,'Content-Type':'application/json'},redirect:'manual',body:data?JSON.stringify(data):undefined})]);
   if(!response.ok){
    problem=({401:'Razorpay rejected test authentication (401). Check that the ID and secret belong to the same active test pair.',403:'Razorpay denied test API access (403).',400:'Razorpay rejected the test request (400).',429:'Razorpay test request limit reached.'})[response.status]||'Test gateway HTTP '+response.status;
    throw Error('Provider unavailable')
   }
   problem='Unable to process the test gateway response.';
   return await response.json()
+  }catch(e){
+   if(problem==='Test gateway connection failed.'){
+    const message=String(e.message);
+    const category=[/dns/i,/tls|ssl|certificate/i,/disconnected|connection reset/i,/not implemented|unsupported/i,/invalid url/i,/network/i,/blocked|forbidden/i,/internal error/i].findIndex(r=>r.test(message));
+    const reason=['DNS','TLS','disconnected','unsupported option','URL','network','denied','internal'][category]||(e instanceof TypeError?'request type':'transport');
+    problem='Test API unavailable ('+reason+').'
+   }
+   throw e
   }finally{clearTimeout(timer)}
  };
  const cookie='__Host-eqtest',flags='; Secure; HttpOnly; SameSite=Strict; Path=/';
