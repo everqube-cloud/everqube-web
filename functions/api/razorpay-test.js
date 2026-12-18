@@ -11,9 +11,16 @@ async function verify(key,signature,message){
 export async function onRequest({request,env}){
  const url=new URL(request.url);
  if(url.host!==host||url.protocol!=='https:')return failure(404,'Disabled');
- const id=env.RAZORPAY_TEST_KEY_ID,secret=env.RAZORPAY_TEST_KEY_SECRET;
+ const id=env.RAZORPAY_TEST_KEY_ID?.trim(),secret=env.RAZORPAY_TEST_KEY_SECRET?.trim();
  const ready=typeof id==='string'&&/^rzp_test_[a-zA-Z0-9]+$/.test(id)&&typeof secret==='string'&&secret.length>=12;
- if(request.method==='GET')return json({ready,amount,currency,mode:'test'});
+ if(request.method==='GET'){
+  const config=[];
+  if(!id)config.push('missing test ID');
+  else if(!/^rzp_test_[a-zA-Z0-9]+$/.test(id))config.push('invalid test ID format');
+  if(!secret)config.push('missing test secret');
+  else if(secret.length<12)config.push('invalid test secret format');
+  return json({ready,amount,currency,mode:'test',config})
+ }
  if(request.method!=='POST'||request.headers.get('Origin')!==url.origin||request.headers.get('Content-Type')!=='application/json')return failure(403,'Invalid request');
  if(!ready)return failure(503,'Test credentials are not configured.');
  if(Number(request.headers.get('content-length'))>2048)return failure(413,'Request too large');
