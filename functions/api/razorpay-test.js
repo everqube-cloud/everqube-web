@@ -27,9 +27,15 @@ export async function onRequest({request,env}){
  const body=await request.json().catch(()=>null);
  if(!body)return failure(400,'Invalid request');
  const key=await crypto.subtle.importKey('raw',encoder.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['verify','sign']);
+ let problem='Test checkout processing failed.';
  const api=async(path,data)=>{
-  const response=await fetch('https://api.razorpay.com/v1/'+path,{method:data?'POST':'GET',headers:{'Authorization':'Basic '+btoa(id+':'+secret),'Content-Type':'application/json'},redirect:'error',body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(10000)});
-  if(!response.ok)throw Error('Provider unavailable');
+  problem='Test gateway connection failed.';
+  const response=await fetch('https://api.razorpay.com/v1/'+path,{method:data?'POST':'GET',headers:{'Authorization':'Basic '+btoa(id+':'+secret),'Content-Type':'application/json'},redirect:'error',body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(20000)});
+  if(!response.ok){
+   problem=({401:'Razorpay rejected test authentication (401). Check that the ID and secret belong to the same active test pair.',403:'Razorpay denied test API access (403).',400:'Razorpay rejected the test request (400).',429:'Razorpay test request limit reached.'})[response.status]||'Test gateway HTTP '+response.status;
+   throw Error('Provider unavailable')
+  }
+  problem='Unable to process the test gateway response.';
   return response.json()
  };
  const cookie='__Host-eqtest',flags='; Secure; HttpOnly; SameSite=Strict; Path=/';
@@ -50,5 +56,5 @@ export async function onRequest({request,env}){
   if(p.id!==payment||p.order_id!==order||p.amount!==amount||p.currency!==currency||p.amount_refunded!==0||p.refund_status!=null)return failure(403,'Payment details do not match.');
   if(p.status!=='captured'||p.captured!==true)return failure(409,'Payment is not captured. Check test status before retrying verification.');
   return new Response('EVERQUBE TEST RECEIPT\nMargin Audit sandbox · INR 499\nSimulated only. No money collected. No product entitlement.\n',{headers:{...headers,'Content-Type':'text/plain; charset=utf-8','Content-Disposition':'attachment; filename="everqube-test-receipt.txt"','Set-Cookie':cookie+'=; Max-Age=0'+flags}})
- }catch{return failure(502,'Unable to confirm with Razorpay. Check test credentials and try again.')}
+ }catch(e){return failure(502,e.name==='TimeoutError'?'Test gateway timed out.':problem)}
 }
