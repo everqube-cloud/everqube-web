@@ -1,5 +1,21 @@
+const marketCodes='AE:AED AR:ARS AU:AUD BD:BDT BG:EUR BH:BHD BO:BOB BR:BRL BW:BWP CA:CAD CH:CHF CL:CLP CN:CNY CO:COP CR:CRC CZ:CZK DK:DKK DO:DOP DZ:DZD EG:EGP ET:ETB GB:GBP GH:GHS HK:HKD HU:HUF ID:IDR IL:ILS IN:INR IS:ISK JP:JPY KE:KES KR:KRW KW:KWD LK:LKR MA:MAD MX:MXN MY:MYR NG:NGN NO:NOK NP:NPR NZ:NZD OM:OMR PE:PEN PH:PHP PK:PKR PL:PLN QA:QAR RO:RON RS:RSD RU:RUB RW:RWF SA:SAR SE:SEK SG:SGD TH:THB TR:TRY TW:TWD TZ:TZS UA:UAH UG:UGX US:USD UY:UYU VN:VND ZA:ZAR ZM:ZMW'.split(' ');
+const markets=Object.fromEntries(marketCodes.map(x=>x.split(':')));
+for(const region of 'AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK'.split(' '))markets[region]='EUR';
+const codes=[...new Set([...Object.values(markets),...(Intl.supportedValuesOf?.('currency')||[])])].filter(c=>/^[A-Z]{3}$/.test(c)).sort();
+let region,preferred;
+try{region=new Intl.Locale(navigator.language).region}catch{}
+try{preferred=localStorage.getItem('eq.currency')}catch{}
+let unit=codes.includes(preferred)?preferred:markets[region]||'USD';
+function rememberCurrency(c){
+ if(!codes.includes(c))return;
+ unit=c;try{localStorage.setItem('eq.currency',unit)}catch{}
+}
+const currencyFormat=()=>new Intl.NumberFormat(unit==='INR'?'en-IN':navigator.language,{style:'currency',currency:unit,currencyDisplay:'code'});
+function selector(label){
+ return '<select aria-label="'+label+'" id="currency">'+codes.map(c=>'<option'+(c===unit?' selected':'')+'>'+c+'</option>').join('')+'</select>'
+}
 const form=document.querySelector('form');
-const money=v=>v.toLocaleString('en-IN',{style:'currency',currency:'INR'});
+const money=v=>format.format(v);let format=currencyFormat();
 const el=id=>document.getElementById(id);
 function calculate(){
   const result=el('answer'), rows=el('rows');
@@ -14,7 +30,7 @@ function calculate(){
   if(!form.checkValidity()){
     result.textContent='Check your inputs';
     const field=form.querySelector(':invalid');
-    row(field.parentNode.firstChild.textContent,'Enter '+field.min+' to '+field.max);
+    row(field.parentNode.textContent,'Enter '+field.min+' to '+field.max);
     return;
   }
   const v=Object.fromEntries(Array.from(new FormData(form),([k,n])=>[k,Number(n)]));
@@ -52,4 +68,18 @@ function calculate(){
 form.addEventListener('input',calculate);
 form.addEventListener('reset',()=>setTimeout(calculate,0));
 form.addEventListener('submit',e=>e.preventDefault());
-calculate();
+
+const drafts=new Map();
+el('picker').innerHTML=selector('Currency');
+function updateUnit(){
+ format=currencyFormat();
+ document.querySelectorAll('.cc').forEach(n=>n.textContent=unit);
+ calculate();
+}
+el('currency').onchange=e=>{
+ drafts.set(unit,Array.from(form.elements,x=>x.value));
+ rememberCurrency(e.target.value);
+ Array.from(form.elements).forEach((x,i)=>x.value=drafts.get(unit)?.[i]??x.defaultValue);
+ updateUnit();
+};
+updateUnit();
