@@ -105,7 +105,12 @@ header .actions{display:flex;align-items:center;gap:12px}header .actions button{
  .calc #summary{padding:24px}.calc input{padding:14px}
 }
 @media(min-width:1300px){body.active{padding-left:244px}.active aside{width:244px;padding:26px 20px}.tilegrid .tile{padding:24px}}
-</style><style>#currency{font:600 14px system-ui;background:white;color:#075747;border:1px solid #bbd9d0;border-radius:9px;padding:9px 6px;max-width:85px}header{flex-wrap:wrap}@media(max-width:470px){.active header b{font-size:0;gap:0}.active header b svg{width:24px}.active header{gap:3px}}@media(max-width:365px){.active header b{display:none}}</style></head>
+</style><style>#currency{font:600 14px system-ui;background:white;color:#075747;border:1px solid #bbd9d0;border-radius:9px;padding:9px 6px;max-width:85px}header{flex-wrap:wrap}@media(max-width:470px){.active header b{font-size:0;gap:0}.active header b svg{width:24px}.active header{gap:3px}}@media(max-width:365px){.active header b{display:none}}</style><style>
+#app .hero,#app .front{isolation:isolate;background:#073e36;min-height:152px}
+.studio-art{position:absolute;right:0;top:0;width:49%;height:100%;object-fit:cover;object-position:50% 28%;z-index:-1;mask-image:linear-gradient(to right,transparent,#000 38%);-webkit-mask-image:linear-gradient(to right,transparent,#000 38%)}
+#app :is(.hero,.front) :is(h1,p,small){display:block;max-width:55%;overflow-wrap:anywhere}
+@media(max-width:600px){#app .hero p{display:none}#app .front h1{font-size:24px}#app .hero{min-height:134px}#app .hero small{letter-spacing:.05em}}
+</style></head>
 <body><aside></aside><main><header id="header"></header><div id="app"></div><p role="status" id="msg"></p></main>
 <nav hidden></nav><dialog id="drawer"></dialog>
 <script>
@@ -145,24 +150,42 @@ document.addEventListener('change',e=>{
  rememberCurrency(e.target.value);money=currencyFormat();render(page);
 });
 
+// Convert finite input decimals to one integer scale before rounding thresholds.
+function scaled(values){
+ const parts=values.map(v=>{
+  const [n,e='0']=String(v).split('e');
+  const [whole,f='']=n.split('.');
+  return [BigInt(whole+f),f.length-Number(e)];
+ });
+ const places=Math.max(0,...parts.map(p=>p[1]));
+ return [10n**BigInt(places),...parts.map(([n,k])=>n*10n**BigInt(places-k))];
+}
+function ceiling(n,d){return Number((n+d-1n)/d)}
+function minimumPrice(inputs,formatter){
+ const [scale,a,b,c,fee,margin]=scaled(inputs);
+ const share=100n*scale-fee-margin;
+ const factor=10n**BigInt(formatter.resolvedOptions().maximumFractionDigits);
+ return share>0n?ceiling((a+b+c)*100n*factor,share)/Number(factor):NaN;
+}
 function calc(i,x){
  const [a,b,c,d]=x,na=NaN;
  const cod=r=>(1-r/100)*((1-x[5]/100)*(a-b)-d-x[5]/100*x[7])-c-r/100*x[6];
- const units=(a,b)=>Math.ceil(a/b);
+
  if(i===0){
   const m=cod(x[4]),z=cod(x[9]);
   return [m<0?na:m,(100-x[4])*(1-x[5]/100),m-x[8],100*(m-x[8]),100*(z-x[8]),100*(z-m)];
  }
  if(i===1){
-  const k=a+b+c,share=100-d-x[4];
-  if(share<=0||k===0)return [na];
-  const p=k*100/share;
-  return [p,k,p*d/100,p*x[4]/100,k*100/(100-d)];
+  const k=a+b+c,p=minimumPrice(x,money);
+  if(!Number.isFinite(p)||k===0)return [na];
+ 
+  return [p,k,p*d/100,p*(1-d/100)-k,minimumPrice([a,b,c,d,0],money)];
  }
  if(i===2){const m=a-b;return [c>0?a/c:na,m>0?a/m:na,m>=0?m:na,m-c,a>0?(m-c)*100/a:na]}
- if(i===3)return [a===0?0:b>c?units(a,b-c):na,b-c,(b-c)*d-a];
- if(i===4){const v=a*(100-b)/100;return [v,a-v,v-c,d===0?0:v>c&&a>c?units(d*(a-c),v-c):na]}
- const p=Math.ceil(a*b+c);return [p,a*b,d-p,d<=p?1:0];
+ const [S,A,B,C,D]=scaled(x);
+ if(i===3)return [a===0?0:b>c?ceiling(A,B-C):na,b-c,(b-c)*d-a];
+ if(i===4){const v=a*(100-b)/100,per=A*(100n*S-B)-100n*S*C;return [v,a-v,v-c,d===0?0:per>0n?ceiling(D*(A-C)*100n,per):na]}
+ const p=ceiling(A*B+C*S,S*S);return [p,a*b,d-p,d<=p?1:0];
 }
 function display(n,i){
  if(!Number.isFinite(n)){
@@ -236,14 +259,14 @@ function shell(n){
  side.replaceChildren();
  if(!user)return;
  const item=i=>'<button data-do="'+i+'" '+(n===i||n===7&&i===0?'aria-current="page"':'')+'>'+icon([6,7,8,9,14,12,13][i])+tr(tabs[i])+'</button>';
- side.innerHTML='<b>'+brand+'EVERQUBE</b><small>'+tr('WORKSPACE|कार्यक्षेत्र')+'</small>'+[0,1,2].map(item).join('')+'<small>'+tr('ACCOUNT|खाता')+'</small>'+[3,4,5,6].map(item).join('')+'<footer><button data-do="lock">'+icon(15)+account()+'</button><small>v0.5.0</small></footer>';
+ side.innerHTML='<b>'+brand+'EVERQUBE</b><small>'+tr('WORKSPACE|कार्यक्षेत्र')+'</small>'+[0,1,2].map(item).join('')+'<small>'+tr('ACCOUNT|खाता')+'</small>'+[3,4,5,6].map(item).join('')+'<footer><button data-do="lock">'+icon(15)+account()+'</button><small>v0.5.1</small></footer>';
  el('header').insertAdjacentHTML('beforeend','<span id="ready"></span><div class="actions">'+selector(tr('Currency|मुद्रा'))+(n===7?'':'<button data-do="lang">'+tr('हिन्दी|English')+'</button>')+'<button class="avatar" data-do="3" aria-label="'+tr(tabs[3])+'">'+faces[user.avatar]+'</button></div>');
  status();
 }
 function catalog(n,list,who){
  const heading=n===0?tr('All calculators|सभी कैलकुलेटर'):tr(tabs[n]);
  const search=tr('Search calculators|कैलकुलेटर खोजें');
- app.innerHTML=(n===0?'<div class="hero"><svg class="art" viewBox="0 0 340 190" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="paper" x2=".6" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#c5f4e0"/></linearGradient></defs><ellipse cx="171" cy="160" rx="136" ry="16" fill="#063d36" opacity=".45"/><circle cx="176" cy="100" r="92" fill="#fff" opacity=".055"/><g transform="rotate(10 207 95)"><rect x="143" y="25" width="126" height="138" rx="13" fill="#149d81"/><rect x="140" y="20" width="125" height="137" rx="13" fill="url(#paper)"/><path d="M158 39h48M158 48h27" stroke="#619d90" stroke-width="5" stroke-linecap="round"/><path d="M161 134v-20m23 20v-31m23 31V92m23 42V79" stroke="#47cba1" stroke-width="13"/><path d="m156 98 26-23 20 4 39-29m-16 0h16v16" fill="none" stroke="#0b6f5d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g><path fill="#ffcd7e" d="m48 84 63-27 63 27-63 27Z"/><path fill="#ffb759" d="m48 84 63 27v62l-63-28Z"/><path fill="#e38a38" d="m111 111 63-27v61l-63 28Z"/><path fill="#fff2c4" d="m73 73 17-7 63 27v21l-17 7v-21Z"/><path d="m60 126 20 9m-20-1 13 6" stroke="#935322" stroke-width="4"/><circle cx="258" cy="129" r="36" fill="#c88428"/><circle cx="254" cy="126" r="35" fill="#ffd56e"/><circle cx="254" cy="126" r="28" fill="none" stroke="#efad36" stroke-width="2"/><path d="M242 110h24m-24 8h24m-22-8c21 0 18 18 0 18l15 16" stroke="#965119" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M68 26v18m-9-9h18m216 29v18m-9-9h18M21 112v12m-6-6h12" stroke="#a4ebc6" stroke-width="3" stroke-linecap="round"/></svg><small>'+tr('SELLER TOOLS|बिक्री टूल')+' · '+unit+'</small><h1>'+(secret||user.name!==tr('Guest|अतिथि')?tr('Hello, |नमस्ते, ')+who:tr('Seller dashboard|विक्रेता डैशबोर्ड'))+'</h1><p>'+tr('Check your margins, ad spend and stock in one place.|मुनाफ़े, विज्ञापन खर्च और स्टॉक की गणना करें।')+'</p></div>':'')+'<div class="row find"><h2>'+heading+'</h2>'+(n===0?'<input type="search" id="search" aria-label="'+search+'" placeholder="'+search+'">':'')+'</div><div class="tilegrid"></div><p id="empty" hidden></p>'+(n===2&&list.length?btn('clearRecent','Clear recent list|हाल की सूची हटाएँ'):'');
+ app.innerHTML=(n===0?'<div class="hero"><img class="studio-art" src="./studio.webp" alt=""><small>'+tr('SELLER TOOLS|बिक्री टूल')+' · '+unit+'</small><h1>'+(secret||user.name!==tr('Guest|अतिथि')?tr('Hello, |नमस्ते, ')+who:tr('Seller dashboard|विक्रेता डैशबोर्ड'))+'</h1><p>'+tr('Check your margins, ad spend and stock in one place.|मुनाफ़े, विज्ञापन खर्च और स्टॉक की गणना करें।')+'</p></div>':'')+'<div class="row find"><h2>'+heading+'</h2>'+(n===0?'<input type="search" id="search" aria-label="'+search+'" placeholder="'+search+'">':'')+'</div><div class="tilegrid"></div><p id="empty" hidden></p>'+(n===2&&list.length?btn('clearRecent','Clear recent list|हाल की सूची हटाएँ'):'');
  function draw(){
  const q=(el('search')?.value||'').trim().toLowerCase();
  const shown=list.filter(i=>[spec.KEYS[i],spec.TITLES[i],descriptions[i],spec.LABELS[i][0]].join(' ').toLowerCase().includes(q));
@@ -274,13 +297,13 @@ function render(n){
  if(n===3)html+='<section><label>'+tr('Display name|आपका नाम')+'<input id="who" maxlength="32" value="'+who+'"></label><b>'+tr('Choose an avatar|अवतार चुनें')+'</b><div class="faces">'+faces.map((face,i)=>'<button aria-label="'+tr('Avatar |अवतार ')+(i+1)+'" data-do="face'+i+'" aria-pressed="'+(user.avatar===i)+'">'+face+'</button>').join('')+'</div>'+btn('profile','Save profile|प्रोफ़ाइल सेव करें','primary')+'</section>'+btn(4,tabs[4])+btn('lock',account()+'|'+account());
  if(n===4)html+=btn('lang','Language · हिन्दी|भाषा · English')+'<section id="locklist">'+check('remember','Remember inputs|मान याद रखें')+'<p>'+tr('Switching off retains older entries. Clear them under Security & privacy.|बंद करने से पुराने मान नहीं मिटते। सुरक्षा और गोपनीयता में हटाएँ।')+'</p></section>'+btn(5,tabs[5]);
  if(n===5)html+='<section id="locklist">'+(secret?check('auto','Lock on leaving app|ऐप छोड़ने पर लॉक करें'):'')+'<p>'+tr(secret?'Your profile is encrypted in this browser. No cloud backup or PIN recovery.|प्रोफ़ाइल इसी ब्राउज़र में एन्क्रिप्ट की गई है। क्लाउड बैकअप या पिन रिकवरी नहीं है।':'Guest data is temporary and clears at sign-out.|अतिथि डेटा अस्थायी है और साइन आउट पर मिट जाता है।')+'</p><p>'+tr('The app does not upload calculator values. Hosting may log technical requests.|ऐप आपके आँकड़े अपलोड नहीं करता। होस्ट तकनीकी अनुरोध दर्ज कर सकता है।')+'</p></section>'+btn('clear','Clear inputs and recents|मान और हाल की सूची हटाएँ')+(secret?btn('delete','Delete local profile|स्थानीय प्रोफ़ाइल हटाएँ','danger'):'');
- if(n===6)html+='<section><b>Everqube · v0.5.0</b><p>'+tr('Six offline calculators for online sellers. Estimates only. To install, choose Add to Home Screen in Chrome or Safari.|ऑनलाइन विक्रेताओं के लिए छह ऑफ़लाइन कैलकुलेटर। परिणाम अनुमान हैं। इंस्टॉल करने के लिए Chrome या Safari में होम स्क्रीन पर जोड़ें चुनें।')+'</p><a href="/about/">About Everqube</a><a href="/contact/">Contact us</a></section>';
+ if(n===6)html+='<section><b>Everqube · v0.5.1</b><p>'+tr('Six offline calculators for online sellers. Estimates only. To install, choose Add to Home Screen in Chrome or Safari.|ऑनलाइन विक्रेताओं के लिए छह ऑफ़लाइन कैलकुलेटर। परिणाम अनुमान हैं। इंस्टॉल करने के लिए Chrome या Safari में होम स्क्रीन पर जोड़ें चुनें।')+'</p><a href="/about/">About Everqube</a><a href="/contact/">Contact us</a></section>';
  app.innerHTML=html;
 }
 function login(){
  fresh=!read(vault);
  const f=(id,label,type)=>'<label>'+tr(label)+'<input required id="'+id+'" type="'+type+'" '+(type==='password'?'pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="'+(fresh?'new-password':'current-password')+'"':'maxlength="32" autocomplete="off"')+'></label>';
- app.innerHTML='<div class="front">'+brand+'<small>EVERQUBE · 05</small><h1>'+tr(fresh?'Your seller toolkit|आपके बिक्री टूल':'Welcome back|फिर से स्वागत है')+'</h1><p>'+tr('Six calculators. One offline profile.|छह कैलकुलेटर। एक ऑफ़लाइन प्रोफ़ाइल।')+'</p></div><form id="auth">'+(fresh?f('newName','Display name|आपका नाम','text'):'')+f('pin','6-digit PIN|6 अंकों का पिन','password')+(fresh?f('again','Confirm PIN|पिन दोहराएँ','password'):'')+'<button class="wide primary" id="submit">'+tr(fresh?'Create local profile|प्रोफ़ाइल बनाएँ':'Sign in|लॉग इन करें')+'</button></form>'+btn('guest','Continue as guest|अतिथि के रूप में जारी रखें')+'<p class="note">'+tr('Use a unique PIN. No PIN recovery. Guest data clears on sign-out or reload.|अलग पिन चुनें। पिन रिकवरी नहीं है। साइन आउट या रीलोड पर अतिथि डेटा मिटता है।')+'</p>';
+ app.innerHTML='<div class="front"><img class="studio-art" src="./studio.webp" alt=""><small>EVERQUBE</small><h1>'+tr(fresh?'Your seller toolkit|आपके बिक्री टूल':'Welcome back|फिर से स्वागत है')+'</h1><p>'+tr('Six calculators. One offline profile.|छह कैलकुलेटर। एक ऑफ़लाइन प्रोफ़ाइल।')+'</p></div><form id="auth">'+(fresh?f('newName','Display name|आपका नाम','text'):'')+f('pin','6-digit PIN|6 अंकों का पिन','password')+(fresh?f('again','Confirm PIN|पिन दोहराएँ','password'):'')+'<button class="wide primary" id="submit">'+tr(fresh?'Create local profile|प्रोफ़ाइल बनाएँ':'Sign in|लॉग इन करें')+'</button></form>'+btn('guest','Continue as guest|अतिथि के रूप में जारी रखें')+'<p class="note">'+tr('Use a unique PIN. No PIN recovery. Guest data clears on sign-out or reload.|अलग पिन चुनें। पिन रिकवरी नहीं है। साइन आउट या रीलोड पर अतिथि डेटा मिटता है।')+'</p>';
  el('auth').onsubmit=async e=>{
  e.preventDefault();
  const name=el('newName')?.value.trim(),pin=el('pin').value;
@@ -339,7 +362,7 @@ document.addEventListener('click',async e=>{
  if(action==='guest'&&!user){user=blank(tr('Guest|अतिथि'));start();return}
  if(!user)return;
  if(action==='menu'){
-  drawer.innerHTML='<div class="row"><span class="avatar">'+faces[user.avatar]+'</span><strong>'+escapeText(user.name)+'</strong><button data-do="close" aria-label="'+tr('Close|बंद करें')+'">'+icon(11)+'</button></div><p>'+tr(secret?'Local profile|स्थानीय प्रोफ़ाइल':'Guest session|अतिथि सत्र')+'</p>'+tabs.slice(3).map((t,i)=>btn(i+3,t)).join('')+btn('lock',account()+'|'+account(),'danger')+'<small>EVERQUBE · v0.5.0</small>';
+  drawer.innerHTML='<div class="row"><span class="avatar">'+faces[user.avatar]+'</span><strong>'+escapeText(user.name)+'</strong><button data-do="close" aria-label="'+tr('Close|बंद करें')+'">'+icon(11)+'</button></div><p>'+tr(secret?'Local profile|स्थानीय प्रोफ़ाइल':'Guest session|अतिथि सत्र')+'</p>'+tabs.slice(3).map((t,i)=>btn(i+3,t)).join('')+btn('lock',account()+'|'+account(),'danger')+'<small>EVERQUBE · v0.5.1</small>';
   drawer.showModal();return
  }
  if(action==='close'){drawer.close();return}

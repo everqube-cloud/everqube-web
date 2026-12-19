@@ -17,6 +17,23 @@ function selector(label){
 const form=document.querySelector('form');
 const money=v=>format.format(v);let format=currencyFormat();
 const el=id=>document.getElementById(id);
+// Convert finite input decimals to one integer scale before rounding thresholds.
+function scaled(values){
+ const parts=values.map(v=>{
+  const [n,e='0']=String(v).split('e');
+  const [whole,f='']=n.split('.');
+  return [BigInt(whole+f),f.length-Number(e)];
+ });
+ const places=Math.max(0,...parts.map(p=>p[1]));
+ return [10n**BigInt(places),...parts.map(([n,k])=>n*10n**BigInt(places-k))];
+}
+function ceiling(n,d){return Number((n+d-1n)/d)}
+function minimumPrice(inputs,formatter){
+ const [scale,a,b,c,fee,margin]=scaled(inputs);
+ const share=100n*scale-fee-margin;
+ const factor=10n**BigInt(formatter.resolvedOptions().maximumFractionDigits);
+ return share>0n?ceiling((a+b+c)*100n*factor,share)/Number(factor):NaN;
+}
 function calculate(){
   const result=el('answer'), rows=el('rows');
   rows.replaceChildren();
@@ -46,16 +63,17 @@ function calculate(){
     row('At '+v.alt+'% RTO per 100 shipments',money((margin(v.alt)-v.ad)*100));
     row('Change per 100 shipments',money((margin(v.alt)-base)*100));
   }else if(form.id==='selling-price'){
-    const share=100-v.fee-v.margin;
-    if(share<=0){result.textContent='No feasible price';row('Fees plus margin must be below 100%',(100-share)+'%');return}
+    const quote=m=>minimumPrice([v.product,v.ship,v.other,v.fee,m],format);
+    const price=quote(v.margin),share=100-(v.fee+v.margin);
+    if(!Number.isFinite(price)){result.textContent='No feasible price';row('Fees plus margin must be below 100%',(100-share)+'%');return}
     const cost=v.product+v.ship+v.other;
     if(!cost){result.textContent='Enter a cost above zero';return}
-    const price=cost*100/share;
+
     result.textContent=money(price);
     row('Fixed cost per order',money(cost));
     row('Platform fee',money(price*v.fee/100));
-    row('Contribution per sale',money(price*v.margin/100));
-    row('Break-even price',money(cost*100/(100-v.fee)));
+    row('Contribution per sale',money(price*(1-v.fee/100)-cost));
+    row('Break-even price',money(quote(0)));
   }else{
     const budget=v.revenue-v.cost;
     result.textContent=v.spend?(v.revenue/v.spend).toFixed(2)+'×':'No ad spend';

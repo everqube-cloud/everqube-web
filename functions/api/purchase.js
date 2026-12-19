@@ -28,8 +28,20 @@ export async function onRequest({request:r,env:e}){
  if(!hook&&(r.headers.get('Origin')!==origin||r.headers.get('Content-Type')!=='application/json'))return fail(403);
  const limit=hook?65536:2048;
  if(Number(r.headers.get('Content-Length'))>limit)return fail(413);
- const raw=await r.arrayBuffer();
- if(raw.byteLength>limit)return fail(413);
+ // Enforce the same byte budget for streamed requests without a length header.
+ const reader=r.body?.getReader();
+ if(!reader)return fail(400);
+ const bytes=new Uint8Array(limit);
+ let size=0;
+ try{
+  while(true){
+   const {done,value}=await reader.read();
+   if(done)break;
+   if(size+value.length>limit){void reader.cancel().catch(()=>{});return fail(413)}
+   bytes.set(value,size);size+=value.length;
+  }
+ }catch{return fail(400)}
+ const raw=bytes.subarray(0,size);
  if(hook&&!await valid(w,raw,r.headers.get('X-Razorpay-Signature')))return fail(403);
  let b;
  try{b=JSON.parse(new TextDecoder().decode(raw))}catch{return fail(400)}
