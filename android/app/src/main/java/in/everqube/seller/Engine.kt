@@ -1,5 +1,7 @@
 package `in`.everqube.seller
 import kotlin.math.*
+import java.math.BigDecimal
+import java.math.RoundingMode.CEILING
 
 object Engine {
     val KEYS = arrayOf("cod-profit", "selling-price", "roas", "break-even", "discount", "reorder")
@@ -16,33 +18,37 @@ object Engine {
     private fun cod(x: DoubleArray, r: Double) =
         (1-r/100)*((1-x[5]/100)*(x[0]-x[1])-x[3]-x[5]/100*x[7])-x[2]-r/100*x[6]
 
-    private fun units(total: Double, per: Double) = ceil(Math.nextDown(total / per))
+    private fun units(total: BigDecimal, per: BigDecimal) = total.divide(per,0,CEILING).toDouble()
 
     fun calc(id: Int, x: DoubleArray): DoubleArray {
         require(x.size == TYPES[id].length && x.indices.all { valid(TYPES[id][it],x[it]) })
         val a=x[0]; val b=x[1]; val c=x[2]; val na=Double.NaN
+        val hundred=BigDecimal.valueOf(100L)
+        fun n(i:Int)=BigDecimal.valueOf(x[i])
         return when(id) {
             0 -> {
                 val m=cod(x,x[4]); val z=cod(x,x[9])
                 doubleArrayOf(if(m<0) na else m,(100-x[4])*(1-x[5]/100),m-x[8],100*(m-x[8]),100*(z-x[8]),100*(z-m))
             }
             1 -> {
-                val k=a+b+c; val share=100-x[3]-x[4]
-                if(share<=0 || k==0.0) return doubleArrayOf(na)
-                val p=k*100/share
-                doubleArrayOf(p,k,p*x[3]/100,p*x[4]/100,k*100/(100-x[3]))
+                val k=a+b+c; val share=hundred-n(3)-n(4)
+                if(share.signum()<=0 || k==0.0) return doubleArrayOf(na)
+                fun quote(s:BigDecimal)=((n(0)+n(1)+n(2))*hundred).divide(s,2,CEILING).toDouble()
+                val p=quote(share)
+                doubleArrayOf(p,k,p*x[3]/100,p*(1-x[3]/100)-k,quote(hundred-n(3)))
             }
             2 -> {
                 val m=a-b
                 doubleArrayOf(if(c>0) a/c else na,if(m>0) a/m else na,if(m>=0) m else na,m-c,if(a>0) (m-c)*100/a else na)
             }
-            3 -> doubleArrayOf(if(a==0.0) 0.0 else if(b>c) units(a,b-c) else na,b-c,(b-c)*x[3]-a)
+            3 -> doubleArrayOf(if(a==0.0) 0.0 else if(b>c) units(n(0),n(1)-n(2)) else na,b-c,(b-c)*x[3]-a)
             4 -> {
+                val per=n(0)*(hundred-n(1))-n(2)*hundred
                 val v=a*(100-b)/100
-                doubleArrayOf(v,a-v,v-c,if(x[3]==0.0) 0.0 else if(v>c && a>c) units(x[3]*(a-c),v-c) else na)
+                doubleArrayOf(v,a-v,v-c,if(x[3]==0.0) 0.0 else if(per.signum()>0) units(n(3)*(n(0)-n(2))*hundred,per) else na)
             }
             else -> {
-                val point=ceil(a*b+c)
+                val point=(n(0)*n(1)+n(2)).setScale(0,CEILING).toDouble()
                 doubleArrayOf(point,a*b,x[3]-point,if(x[3]<=point) 1.0 else 0.0)
             }
         }

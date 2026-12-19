@@ -2,6 +2,12 @@ package `in`.everqube.seller
 import org.junit.Test
 import org.junit.Assert.*
 class EngineTest {
+ @Test fun decimalThresholds(){
+  assertEquals(20.64,Engine.calc(1,doubleArrayOf(13.0,0.0,0.0,12.0,25.0))[0],0.0)
+  assertEquals(7.0,Engine.calc(3,doubleArrayOf(0.07,0.03,0.02,7.0))[0],0.0)
+  assertEquals(14.0,Engine.calc(5,doubleArrayOf(0.14,100.0,0.0,14.0))[0],0.0)
+  assertEquals(15.0,Engine.calc(5,doubleArrayOf(0.14001,100.0,0.0,14.0))[0],0.0)
+ }
  @Test fun examples(){
   listOf(246.325,800.0,5.0,150.0,850.0,104.0).forEachIndexed { i,n ->
    val y=Engine.calc(i,Engine.START[i])

@@ -152,9 +152,15 @@ class MainActivity:Activity(){
  }
  private fun dashboard(b:LinearLayout){
   if(page=="home"){
-   val banner=column().apply{background=panel(green);setPadding(dp(18),dp(14),dp(18),dp(14))}
+   val card=column().apply{background=panel(green);clipToOutline=true}
+   card.addView(ImageView(this).apply{
+    setImageResource(R.drawable.studio)
+    scaleType=ImageView.ScaleType.CENTER_CROP
+    importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+   },LinearLayout.LayoutParams(-1,dp(148)))
+   val banner=column().apply{setPadding(dp(18),dp(14),dp(18),dp(14))}
    banner.addView(label(tr("Hello, |नमस्ते, ")+name(),25,Color.WHITE))
-   banner.addView(label(tr("Seller tools  ·  Offline|बिक्री टूल  ·  ऑफ़लाइन"),15,mint));b.put(banner)
+   banner.addView(label(tr("Seller tools  ·  Offline|बिक्री टूल  ·  ऑफ़लाइन"),15,mint));card.addView(banner);b.put(card)
   }
   b.put(label(if(page=="home")tr("All calculators|सभी कैलकुलेटर")else tr(titles[items.indexOf(page)]),22))
   val list=if(page=="home")(0..5).toList() else ids(page)
@@ -178,7 +184,7 @@ class MainActivity:Activity(){
   val menu=mapOf("profile" to "Profile|प्रोफ़ाइल","settings" to "Settings|सेटिंग्स","privacy" to "Security & privacy|सुरक्षा और गोपनीयता","about" to "About us|हमारे बारे में")
   for((k,t) in menu)side.put(button(tr(t),chalk){d.dismiss();show(k)})
   side.put(button(tr("Sign out|साइन आउट"),green){d.dismiss();lock()})
-  side.put(label("Everqube  ·  v0.3.0",14))
+  side.put(label("Everqube  ·  v0.3.1",14))
   d.setContentView(ScrollView(this).apply{addView(side)});d.show()
   d.window?.apply{setGravity(Gravity.START);setLayout((resources.displayMetrics.widthPixels*.82).toInt(),-1);if(data.optBoolean("shield",true))addFlags(WindowManager.LayoutParams.FLAG_SECURE)}
  }
@@ -224,7 +230,7 @@ class MainActivity:Activity(){
     })
    }
    else->{
-    b.put(label(tr("About us|हमारे बारे में"),26));b.put(label("EVERQUBE  ·  v0.3.0"))
+    b.put(label(tr("About us|हमारे बारे में"),26));b.put(label("EVERQUBE  ·  v0.3.1"))
     b.put(label(tr("Offline pricing, advertising and stock tools for Indian sellers. Results are estimates.|भारतीय विक्रेताओं के लिए कीमत, विज्ञापन और स्टॉक के ऑफ़लाइन टूल। परिणाम अनुमान हैं।")))
     b.put(label("everqubetech@gmail.com").apply{setTextIsSelectable(true)})
    }
