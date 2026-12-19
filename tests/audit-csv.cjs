@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'), vm=require('node:vm');
+const html=require('node:child_process').execFileSync('unzip',['-p',process.argv[2],'Everqube-Margin-Audit.html'],{encoding:'utf8'});
+const source=html.split('<script>')[1].split('</script>')[0];
+new vm.Script(source);
+const {audit,parse}=vm.runInNewContext(source.slice(source.indexOf('function parse'),source.indexOf('let input='))+';({parse,audit})',{},{timeout:1000});
+const header='sku,price,cost,fee_percent\n';
+const row='"Cotton, blue",20,13,10';
+const one=parse(header+row);
+assert.equal(one[0][0],'Cotton, blue');
+assert.equal(audit(one,2500)[0][7],'Meets');
+assert.equal(audit(one,2501)[0][7],'Below');
+assert.equal(audit(one,9000)[0][6],'Not feasible');
+assert.equal(audit(parse(header+'Bag,20,13,12'),2500)[0][6],'20.64');
+const many=n=>header+Array.from({length:n},(_,i)=>'SKU'+i+',20,13,10').join('\n');
+assert.equal(parse(many(1000)).length,1000);
+assert.throws(()=>parse(many(1001)));
+for(const bad of ['=A1,20,1,10','Bad,1,2,101','Bad,1,0,10','Bad,0,2,10','Bad,1,2.001,10',row+'\n'+row,'"unclosed,1,2,3'])assert.throws(()=>parse(header+bad));
+console.log('Paid CSV checks passed including 1000/1001 boundary, formula prefix, duplicates, precision and pricing');

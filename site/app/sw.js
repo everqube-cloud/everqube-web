@@ -1,4 +1,4 @@
-const prefix='everqube-seller-app-', version=prefix+'8';
+const prefix='everqube-seller-app-', version=prefix+'9';
 const root=self.registration.scope;
 const photo=new URL('studio.webp',root).href;
 const assets=['./','manifest.webmanifest','icon192.png','icon512.png'].map(path=>new URL(path,root).href);

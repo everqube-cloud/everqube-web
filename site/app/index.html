@@ -279,6 +279,10 @@ function catalog(n,list,who){
 }
 
 function render(n){
+ if(user){
+  const hash=n===7?'#'+spec.KEYS[tool]:'';
+  if(location.hash!==hash)history.replaceState(null,'',location.pathname+location.search+hash);
+ }
  page=n;seq++;drawer.close();drawer.replaceChildren();el('msg').textContent='';window.scrollTo(0,0);
  document.documentElement.lang=hi?'hi':'en';
  el('header').innerHTML=(user?'<button aria-label="'+tr('Menu|मेन्यू')+'" data-do="menu">'+icon(10)+'</button>':'')+'<b>'+brand+'EVERQUBE</b>'+(user?'':'<button data-do="lang">'+tr('हिन्दी|English')+'</button>');
@@ -358,7 +362,11 @@ document.addEventListener('click',async e=>{
  user.fav=user.fav.includes(i)?user.fav.filter(x=>x!==i):[...user.fav,i];save();
  if(page===1)render(1);else e.target.closest('button').setAttribute('aria-pressed',user.fav.includes(i));return
  }
- if(action==='lang'){const generic=user&&!secret&&user.name===tr('Guest|अतिथि');hi=!hi;if(generic)user.name=tr('Guest|अतिथि');try{localStorage.setItem('eq.lang',hi?'hi':'en')}catch{}render(page);return}
+ if(action==='lang'){
+ const draft=page===7?Array.from(form.elements,f=>f.value):null;
+ const generic=user&&!secret&&user.name===tr('Guest|अतिथि');hi=!hi;if(generic)user.name=tr('Guest|अतिथि');try{localStorage.setItem('eq.lang',hi?'hi':'en')}catch{}render(page);
+ if(draft){Array.from(form.elements).forEach((f,i)=>f.value=draft[i]);calculate()}
+ return}
  if(action==='guest'&&!user){user=blank(tr('Guest|अतिथि'));start();return}
  if(!user)return;
  if(action==='menu'){
@@ -384,6 +392,10 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('change',e=>{const k=e.target.dataset.setting;if(k&&user){user[k]=e.target.checked;save()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&secret&&user?.auto)lock()});
+window.addEventListener('hashchange',()=>{
+ requested=spec.KEYS.indexOf(location.hash.slice(1));
+ if(user)start();
+});
 window.addEventListener('pagehide',()=>{if(user)lock()});
 window.addEventListener('storage',e=>{if(e.key===vault)lock()});
 if(read(vault))render(-1);else{user=blank(tr('Guest|अतिथि'));start()}

@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const root='https://example.org/app/';
+async function verify(missing){
+ const events={},map=new Map(),deleted=[];
+ const add=async r=>{const path=new URL(r.url).pathname;if(missing&&path.endsWith('.webp'))throw Error('unavailable');map.set(r.url,fs.readFileSync('site'+path+(path.endsWith('/')?'index.html':'')))};
+ const cache={add,addAll:rs=>Promise.all(rs.map(add)),match:url=>map.get(url)};
+ const caches={open:async()=>cache,keys:async()=>['other','everqube-seller-app-1'],delete:async n=>deleted.push(n)};
+ const self={registration:{scope:root},clients:{claim(){}},skipWaiting(){},addEventListener:(k,f)=>events[k]=f};
+ vm.runInNewContext(fs.readFileSync('site/app/sw.js','utf8'),{caches,self,URL,Request,fetch:()=>{throw Error('offline')}});
+ for(const action of ['install','activate'])await new Promise((resolve,reject)=>events[action]({waitUntil:p=>p.then(resolve,reject)}));
+ assert.deepEqual(deleted,['everqube-seller-app-1']);
+ let result;
+ const read=async url=>{result=null;events.fetch({request:new Request(url),respondWith:p=>result=p});return await result};
+ for(const file of ['?src=test','icon192.png','icon512.png','manifest.webmanifest',...(missing?[]:['studio.webp'])])assert((await read(root+file)).length>0);
+ assert.equal(await read('https://example.org/api/purchase'),null)
+}
+Promise.all([verify(true),verify(false)]).then(()=>console.log('Offline cache with and without photo, old cache cleanup and API exclusion passed'));
