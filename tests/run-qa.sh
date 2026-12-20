@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 : "${ZIP:?Set ZIP to the absolute path of the private Margin Audit 1.0 archive}"
 test -f "$ZIP"
 node --test tests/edges.cjs
+node --test tests/profit-audit.cjs
 node tests/calculators.cjs
 node tests/public-pages.cjs
 node tests/offline.cjs

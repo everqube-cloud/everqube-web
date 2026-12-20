@@ -1,0 +1,22 @@
+.audit{grid-template-columns:1.14fr 1fr;align-items:stretch}
+.audit section{margin:0}.audit article{padding:clamp(20px,3vw,36px);background:linear-gradient(135deg,#0e443b,#072d2c)}
+.audit article h2{margin-top:26px;font-size:19px}.audit .row{margin:16px 0 0;gap:4px}.audit output{font-variant-numeric:tabular-nums;line-height:1.16}
+.audit .cta{position:relative;overflow:hidden;font-size:15px;padding:10px 15px}
+#file{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.audit .cta:focus-within{outline:3px solid #ce7300;outline-offset:3px}
+#source{margin:20px 0 7px}#data{font:14px/1.55 ui-monospace,monospace;white-space:pre;overflow:auto;background:#f7faf9}
+.controls,.offer{display:flex;align-items:end;gap:16px;flex-wrap:wrap;margin:20px 0 12px}
+.controls label{flex:1;min-width:134px}.controls button{min-height:46px;padding:12px 23px;font-size:16px}
+.text{background:transparent;color:#076354;padding:6px 0;text-decoration:underline;text-underline-offset:4px}.text:hover{background:#eef7f3}
+#notice{color:#a12b17;font-weight:600}#impact,#basis{font-size:14px;color:#cfe8df}
+#bar{display:flex;height:13px;overflow:hidden;border-radius:6px;margin:34px 0 12px}
+#bar span:nth-child(1){background:#ff977e}#bar span:nth-child(2){background:#ffcf7b}#bar span:nth-child(3){background:#82e5c1}
+#labels{display:flex;gap:9px 16px;flex-wrap:wrap;font-size:14px;font-weight:600}
+#labels span:first-child{color:#ffad99}#labels span:nth-child(2){color:#ffcf7b}#labels span:last-child{color:#82e5c1}
+#preview table{min-width:675px}#preview th:first-child{overflow-wrap:anywhere;max-width:200px}
+#preview td{white-space:nowrap}#preview td.negative{color:#a23d23;font-weight:700}
+.offer{background:#e1f5eb;justify-content:space-between;align-items:center;margin:0 0 28px}.offer p{margin-bottom:0}.offer .cta{white-space:nowrap}
+@media(max-width:850px){.audit{grid-template-columns:minmax(0,1fr)}.audit .row{font-size:15px}}
+@media(max-width:460px){.controls button{width:100%}.audit section,.audit article{padding:16px}.audit .row{flex-wrap:wrap}}
+
+.offer p{margin-bottom:10px}.offer>div{flex:1 1 490px;min-width:0}.audit [hidden],#preview[hidden]{display:none!important}

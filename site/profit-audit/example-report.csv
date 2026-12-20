@@ -1,0 +1,7 @@
+sku,units,price,margin_percent,contribution,target_price_at_25_percent,status
+Ceramic mug,100,350.00,-6.29,-2200.00,523.81,Loss
+Travel pouch,60,450.00,-3.89,-1050.00,666.67,Loss
+Gift box,25,500.00,6.00,750.00,650.80,Below target
+Canvas tote,40,800.00,26.25,8400.00,784.62,Meets target
+Notebook,80,240.00,33.75,6480.00,207.70,Meets target
+Desk mat,30,950.00,30.95,8820.00,865.68,Meets target

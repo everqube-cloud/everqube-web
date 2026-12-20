@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free product profit audit from CSV | Everqube</title>
+<meta name="description" content="Find products losing money after fees, rank losses by units sold and check target selling prices. Analyze up to 1,000 products privately in your browser.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="canonical" href="https://everqube.com/profit-audit/"><link rel="icon" href="/cube.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="./audit.css">
+<script defer src="./engine.js"></script><script defer src="./audit.js"></script></head><body><header><nav class="wrap"><a class="brand" href="/"><img src="/cube.svg" alt="" width="35" height="38">EVERQUBE</a><a href="/#tools">Calculators</a><a href="/seller-ai/">Seller AI</a><a href="/pricing/">Pricing</a><a href="/about/">About us</a><a href="/contact/">Contact us</a><a class="cta" href="/app/">Dashboard</a></nav></header>
+
+<main class="wrap">
+<div class="intro"><div class="kicker">Profit Audit &nbsp; / &nbsp; Free preview</div>
+<h1>Which products are <span>losing money?</span></h1>
+<p>Check up to 1,000 products after fees and variable costs. Your figures stay in this browser.</p></div>
+<noscript>Enable JavaScript to run the audit locally.</noscript>
+<div class="grid audit">
+<section><h2>Product data</h2><p>Choose a CSV or edit the example. Use one currency and one sales period.</p>
+<div class="inline"><label class="cta" for="file">Choose CSV<input id="file" type="file" accept=".csv,text/csv"></label>
+<a href="./sample.csv" download>Download sample</a></div>
+<label for="data" id="source">Example data · 6 products</label><textarea id="data" rows="6" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-describedby="rules">sku,price,cost,fee_percent,units
+Canvas tote,800,510,10,40
+Ceramic mug,350,330,12,100
+Gift box,500,410,12,25
+Desk mat,950,580,8,30
+Travel pouch,450,400,15,60
+Notebook,240,135,10,80</textarea>
+<small id="rules">UTF-8 CSV · 1 MB maximum · No customer information</small>
+<details><summary>How to prepare your file</summary><p>Include <b>sku</b> (unique product code), <b>price</b> (sale price after discounts), <b>cost</b> (variable cost per unit) and <b>fee_percent</b> (enter 12 for 12%). Include packaging, delivery, ads and expected returns in cost. Exclude percentage fees from cost to avoid double counting.</p>
+<p>Use plain numbers with up to two decimal places. Optional <b>units</b> counts units sold. Without it we assume one per product. Remove extra columns, including customer and order details.</p></details>
+<div class="controls"><label>Target margin (%)<input id="goal" type="number" min="0" max="99.99" step=".01" value="25" required inputmode="decimal"></label><button id="analyze">Run free audit</button></div>
+<div class="inline"><button class="text" id="reset">Restore sample</button><button class="text" id="clear">Clear data</button></div><div id="notice" role="alert"></div></section>
+<article id="summary" aria-live="polite"><div class="eyebrow" id="mode">Example audit</div><div id="metrics">
+<h2>Loss on unprofitable products</h2><output id="loss"></output><p id="impact"></p>
+<div class="row">Total sales <b id="sales"></b></div><div class="row">Total contribution <b id="net"></b></div><div class="row">Contribution margin <b id="margin"></b></div>
+<div id="bar" aria-hidden="true"><span></span><span></span><span></span></div><div id="labels"><span></span><span></span><span></span></div><p id="basis"></p></div></article></div>
+<section id="preview" hidden><div class="kicker" id="slice"></div><h2>Products to review first</h2><p id="tip"></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Product results"><table><thead><tr><th>Product</th><th>Units</th><th>Price</th><th>Margin</th><th>Contribution</th><th>Target price</th></tr></thead><tbody></tbody></table></div>
+<p><small>Losses appear first, largest first. Other products follow by shortfall against your target. Figures use the same currency as your file.</small></p></section>
+<section class="offer"><div><div class="kicker">Proposed full report · ₹99 once</div><h2>Would you use a report for every product?</h2><p>Planned features include all rows, a downloadable CSV and a list of products below target. Sales are closed. You can register interest by email without sending your file.</p><a href="./example-report.csv" download>Download an example report · 6 sample products</a></div><a class="cta" href="/contact/?topic=profit" target="_blank" rel="noopener noreferrer">Register interest ↗</a></section>
+<section><h2>How the audit works</h2><p>Contribution per unit equals sale price minus the percentage fee and variable cost. Multiply by units sold to get total contribution. We add only negative contributions to show losses, so a profitable item below your target never counts as a loss.</p>
+<p>For example, a mug sold at 350 with a 12% fee and 330 in costs loses 22 per sale. Across 100 sales that comes to 2,200. At a 25% target margin, the minimum price is 330 ÷ 0.63, rounded up to 523.81.</p>
+<p>These estimates exclude fixed overhead and taxes. Target prices assume unchanged costs and fee rates. A higher price can affect demand. “Not feasible” means the fee and target leave too little to cover cost.</p><a href="/tools/selling-price/">Check one selling price →</a></section>
+</main><footer class="wrap"><span>© 2026 Everqube</span><a href="/about/">About us</a><a href="/contact/">Contact us</a><a href="/pricing/">Pricing</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></footer></body></html>
