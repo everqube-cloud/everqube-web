@@ -46,4 +46,8 @@ el('file').onchange=async()=>{
  }catch(e){if(id===version)el('error').textContent=e.message}
  finally{if(id===version)el('run').disabled=false}
 };
+if(typeof location!=='undefined'){
+ const market=new URLSearchParams(location.search).get('market');
+ if(['ca','uk','us'].includes(market))el('unit').value={ca:'CAD',uk:'GBP',us:'USD'}[market]
+}
 render();

@@ -16,3 +16,7 @@
   Cache-Control: no-store
 /purchase/*
   Cache-Control: no-store
+
+/signals/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
