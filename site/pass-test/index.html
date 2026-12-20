@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sale Planner Pro · Test checkout</title><link rel="stylesheet" href="/style.css"><style>
+main{padding:40px 0}button{margin:6px 3px}textarea{font-family:monospace}#status{font-weight:bold;overflow-wrap:anywhere}input{min-width:0}#list{display:grid;gap:10px}#output{overflow-wrap:anywhere}[hidden]{display:none!important}</style>
+<script defer src="/sale-planner/engine.js"></script><script defer src="report.js"></script><script defer src="/sale-planner/compare.js"></script><script defer src="pass.js"></script></head>
+<body><main class="wrap"><div class="kicker">Everqube / Sandbox only</div><h1>Sale Planner Pro</h1>
+<p>Use fictional products and Razorpay test details only. No real charges. Save your private test code before checkout. It can restore this pass in another browser.</p>
+<section><label>Private test code<input id="code" autocomplete="off" spellcheck="false" maxlength="64"></label>
+<button id="restore">Restore or recheck</button><button id="new">New test code</button>
+<div id="plans" hidden><button id="short">Test ₹199 · 30 days</button><button id="long">Test ₹499 · 90 days</button></div>
+<p id="status" role="status">Checking test service…</p></section>
+<section id="work" hidden><h2>Export a campaign</h2>
+<p>One export per distinct report. Repeating a report uses no additional credit. Only a fingerprint of the report is sent to our test service.</p>
+<form id="fields"><label>Hourly pay (INR)<input id="rate" value="200"></label><label>Discount %<input id="discount" value="10"></label><label>Margin %<input id="margin" value="20"></label></form>
+<label>Test catalog in INR<textarea id="source" rows="8">sku,price,cost,fee_percent,minutes,units
+Candle,500,200,10,30,10
+Tote,500,300,10,30,10
+Mug,500,220,10,30,10
+Print,400,100,10,15,5
+Soap,250,75,10,10,20</textarea></label><button id="export">Prepare full report</button>
+<div id="output" hidden><a id="save" download="private-campaign.csv">Download private CSV</a>
+<h3>Customer price list</h3><p>Only products meeting your target are included. Enter public names for the items you want to share.</p><label>Shop name<input id="shop" maxlength="70"></label><div id="list"></div><button id="preview">Preview public prices</button><p id="notice" role="alert"></p></div></section></main></body></html>
