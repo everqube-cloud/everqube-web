@@ -1,0 +1,49 @@
+const el=k=>document.getElementById(k);
+const hide=()=>{el('report').hidden=true;el('rows').replaceChildren();el('error').textContent=''};
+function render(){
+ hide();
+ try{
+ const a=SalePlanner.plan(...['source','rate','discount','margin'].map(k=>el(k).value)),u=el('unit').value;
+ const money=c=>{const v=c<0n?-c:c;return (c<0n?'−':'')+(v/100n).toLocaleString('en-US')+'.'+String(v%100n).padStart(2,'0')};
+ const fmt=v=>money((v+(v<0n?-5000n:5000n))/10000n);
+ const good=a.filter(r=>r.status==='Meets target').length;
+ const lost=a.reduce((t,r)=>t+(r.net<0n?-r.net:0n),0n);
+ el('title').textContent=u+' · '+el('discount').value+'% off · '+el('margin').value+'% target · '+el('rate').value+'/hour';
+ el('loss').textContent=fmt(lost);el('total').textContent=fmt(a.reduce((t,r)=>t+r.net,0n));el('count').textContent=good+' / '+a.length;
+ el('tip').textContent=good===a.length?'All items meet the target under these assumptions.':'Review '+(a.length-good)+' items before applying a blanket discount. Reprice products that miss the target even at full price.';
+ const sample=el('source').value.trim()===el('source').defaultValue.trim();
+ el('scope').textContent=sample?'Example · all five products':a.length>3?'Free preview · 3 of '+a.length+' products':'Your products';
+ for(const r of sample?a:a.slice(0,3)){const tr=document.createElement('tr');if(r.status!=='Meets target')tr.className='warn';
+ for(const v of [r.sku,money(r.sale),r.floor===null?'—':money(r.floor),r.max===null?'—':money(r.max)+'%',String(r.q),fmt(r.net),r.status]){
+ const td=document.createElement('td');td.textContent=v;tr.append(td)}
+ el('rows').append(tr)}
+ el('report').hidden=false
+ }catch(e){el('error').textContent=e.message}
+}
+
+let version=0;
+function cancel(){version++;el('run').disabled=false;el('file').value='';hide()}
+el('source').oninput=cancel;
+for(const key of ['rate','discount','margin','unit'])el(key).oninput=hide;
+el('run').onclick=()=>{render();if(!el('report').hidden)el('report').focus()};
+el('print').onclick=()=>window.print();
+el('clear').onclick=()=>{cancel();el('source').value='';el('source').focus()};
+el('reset').onclick=()=>{
+ cancel();
+ for(const k of ['source','rate','discount','margin'])el(k).value=el(k).defaultValue;
+ el('unit').value='USD';render()
+};
+el('file').onchange=async()=>{
+ const file=el('file').files[0];
+ if(!file)return;
+ const id=++version;
+ hide();el('run').disabled=true;el('source').value='';
+ try{
+  if(file.size>1000000)throw Error('Choose a CSV up to 1 MB.');
+  const csv=await file.text();
+  if(id!==version)return;
+  el('source').value=csv;render()
+ }catch(e){if(id===version)el('error').textContent=e.message}
+ finally{if(id===version)el('run').disabled=false}
+};
+render();
