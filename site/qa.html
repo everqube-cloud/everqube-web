@@ -1,0 +1,29 @@
+<!doctype html><meta charset=utf-8><meta name=robots content=noindex><title>Everqube viewport checks</title>
+<h1>Sale Planner layout and print preview checks</h1><pre id="result">Running…</pre><iframe title="Preview" height="820"></iframe>
+<script>
+const frame=document.querySelector('iframe'),log=document.querySelector('pre');
+(async()=>{
+ let errors=0,total=0;
+ for(const path of ['/sale-planner/?market=in','/pricing/',...['selling-price','reorder','discount','roas','break-even','cod-profit'].map(t=>'/tools/'+t+'/')]){
+ await new Promise(resolve=>{frame.onload=resolve;frame.src=path});
+ const d=frame.contentDocument;
+ for(const width of [320,360,390,768,1280]){
+ frame.width=width;
+ const check=(b,m)=>{total++;if(!b){errors++;log.textContent+='\nFAIL '+width+' '+path+' '+m}};
+ check(d.documentElement.scrollWidth<=width,'overflow '+d.documentElement.scrollWidth);
+ if(path.includes('market')){
+ const find=id=>d.getElementById(id);
+ check(find('choices').children.length===3,'choices');
+ for(const [i,n] of [[1,'1,275.00'],[2,'600.00'],[0,'1,950.00']]){
+ find('choices').children[i].click();check(find('total').textContent===n,'total');check(find('options').hidden===(i!==0),'eligibility');
+ }
+ check(d.documentElement.scrollWidth<=width,'results overflow');
+ }else if(path.includes('pricing'))check(d.body.innerText.includes('₹199')&&d.body.innerText.includes('₹499'),'prices');
+ else check(!!d.querySelector('a[href="/sale-planner/?market=in"]'),'link');
+ }
+ log.textContent+='\nChecked '+path;
+ }
+ log.textContent+='\nFinished '+total+' assertions, '+errors+' failed';
+ frame.width=390;frame.src='/sale-planner/?market=in';
+})().catch(e=>log.textContent+='\nERROR '+e);
+</script>
