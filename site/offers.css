@@ -1,0 +1,20 @@
+.launch{padding:68px 0 60px;gap:34px}
+.launch h1{font-size:clamp(36px,4.6vw,59px);line-height:1.07}
+.launch small{display:block;margin-top:18px}
+.alt{font-weight:650;text-underline-offset:5px}
+.pitch{display:grid;grid-template-columns:1.3fr 1fr;align-items:center;gap:38px;background:#0b3934;color:white;padding:clamp(20px,4vw,48px);border:0}
+.pitch .kicker,.pitch a,.deal .kicker{color:#9df2cf}
+.pitch p{color:#e0f4ef}
+.ticket{padding:6px 22px;border-radius:14px;background:#fcfaf1;color:#173e37;box-shadow:0 9px 22px #001c192e}
+.ticket div,.metric{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px 14px;padding:15px 0;font-variant-numeric:tabular-nums}
+.ticket div+div{border-top:1px dashed #becbc4}
+.ticket b{font-size:21px}
+.ticket div:last-child b{color:#a34714}
+.metric{border-bottom:1px solid #ffffff38}
+.metric b{color:#aff3ca;font-size:19px}
+#deal select{border:1px solid #9bb6af;border-radius:8px;padding:11px;background:white;color:inherit}
+#deal input{min-width:0}
+#draftBox{margin-top:26px}
+#message{background:#ffffff10;padding:16px;border-radius:12px}
+#copy{background:#b8f7d7;color:#06372e}
+@media(max-width:800px){.pitch{grid-template-columns:1fr;gap:20px}.launch{padding:32px 0;gap:0}.ticket{padding:3px 14px}.launch .inline{gap:16px}}
