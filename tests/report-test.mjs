@@ -33,3 +33,30 @@ assert.equal((await post({...check,digest:'c'.repeat(64)})).status,409);
 for(patch of [{amount:901},{currency:'INR'},{order_id:'order_other'},{amount_refunded:1},{captured:false},{status:'authorized'}])assert.equal((await post(check)).status,409);
 patch={};assert.deepEqual(await (await post(check)).json(),{ok:true,digest});
 console.log('Report sandbox passed fixture CSV, 1000 items, disabled/live gates, fake signature, wrong report, payment mismatch, refund and capture cases');
+// Exercise the actual browser handler through the server using the fake gateway above.
+const nodes=Object.fromEntries(['pay','retry','source','unit','margin','rate','discount','status','save','print','rows','fields','result'].map(k=>[k,{hidden:true,value:k==='source'?input.csv:input[k],children:[],append(x){this.children.push(x)},scrollIntoView(){}}]));
+const document={getElementById:k=>nodes[k],createElement:()=>({children:[],append(x){this.children.push(x)}})};
+const receipts=[];
+class Razorpay{
+ constructor(config){this.config=config}
+ open(){receipts.push(this.config)}
+}
+let download;
+const ctx={document,window:{Razorpay},Blob,URL:{createObjectURL:b=>{download=b;return 'blob:local'}},crypto,TextEncoder,fetch:async(url,options)=>{
+ assert.equal(url,'/api/report-test');
+ if(!options?.method)return onRequest({request:new Request(origin+url),env});
+ const payload=JSON.parse(options.body);
+ assert(!options.body.includes('Canvas tote'));
+ return post(payload)
+}};
+vm.runInNewContext(['sale-planner/engine.js','report-test/report.js','report-test/checkout.js'].map(file).join('\n'),ctx);
+const until=async fn=>{for(let i=0;i<100;i++){if(fn())return;await new Promise(resolve=>setTimeout(resolve,5))}throw Error(nodes.status.textContent)};
+await until(()=>nodes.pay.disabled===false);
+await nodes.pay.onclick();receipts[0].modal.ondismiss();assert.equal(nodes.fields.disabled,false);
+await nodes.pay.onclick();const options=receipts[1];assert.equal(options.amount,900);assert.equal(options.currency,'USD');
+patch={captured:false};options.handler({razorpay_payment_id:payment,razorpay_signature:check.signature});
+await until(()=>nodes.retry.hidden===false);assert(!download);assert(nodes.result.hidden);
+patch={};await nodes.retry.onclick();assert.equal(await download.text(),csv);
+assert.equal(nodes.rows.children.length,6);assert.equal(nodes.result.hidden,false);
+assert.equal(receipts.length,2);
+console.log('Simulated checkout UI through API and delivery passed cancellation, delayed capture, retry without a new charge, CSV contents and printable rows');
