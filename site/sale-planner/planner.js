@@ -10,7 +10,7 @@ function render(){
  const lost=a.reduce((t,r)=>t+(r.net<0n?-r.net:0n),0n);
  el('title').textContent=u+' · '+el('discount').value+'% off · '+el('margin').value+'% target · '+el('rate').value+'/hour';
  el('loss').textContent=fmt(lost);el('total').textContent=fmt(a.reduce((t,r)=>t+r.net,0n));el('count').textContent=good+' / '+a.length;
- el('tip').textContent=good===a.length?'All items meet the target under these assumptions.':'Review '+(a.length-good)+' items before applying a blanket discount. Reprice products that miss the target even at full price.';
+ el('tip').textContent=good===a.length?'All items meet the target under these assumptions.':'Review '+(a.length-good)+(a.length-good===1?' item':' items')+' before applying a blanket discount. Reprice products that miss the target even at full price.';
  const sample=el('source').value.trim()===el('source').defaultValue.trim();
  el('scope').textContent=sample?'Example · all five products':a.length>3?'Free preview · 3 of '+a.length+' products':'Your products';
  for(const r of sample?a:a.slice(0,3)){const tr=document.createElement('tr');if(r.status!=='Meets target')tr.className='warn';

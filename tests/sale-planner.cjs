@@ -29,6 +29,9 @@ assert.equal(rows.children.length,5);assert.equal(total.textContent,'626.60');as
 for(const currency of ['GBP','CAD','EUR','ZAR','USD']){
  unit.value=currency;unit.oninput();assert(report.hidden);els.run.onclick();assert(title.textContent.startsWith(currency));assert.equal(total.textContent,'626.60')
 }
+source.value=header+'Pin,10,9,10,0';els.run.onclick();
+assert.match(els.tip.textContent,/Review 1 item before/);
+reset.onclick();assert.match(els.tip.textContent,/Review 3 items before/);
 async function testFiles(){
  file.files=[{size:500,text:async()=>sample.replace('Soy','Wax')}];
  await file.onchange();assert.equal(rows.children.length,3);assert.equal(rows.children[0].children[0].textContent,'Canvas tote');
