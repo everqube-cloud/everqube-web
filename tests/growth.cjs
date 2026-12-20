@@ -12,7 +12,7 @@ for(const [k,expected] of [['us',['US$20.67','13.87%','US$1.78']],['uk',['£28.0
 }
 for(const privacy of [true,false]){
  const calls=[],listeners={},box={addEventListener:(n,f)=>listeners[n]=f};
- const document={querySelector:()=>box,getElementById:k=>({source:{value:'Private',defaultValue:'example'},report:{hidden:false},compose:box,topic:{value:'Sale Planner launch request'},note:{value:'Private'}})[k]};
+ const document={querySelector:s=>s.includes("india")?null:box,getElementById:k=>({source:{value:'Private',defaultValue:'example'},report:{hidden:false},compose:box,topic:{value:'Sale Planner launch request'},note:{value:'Private'}})[k]};
  vm.runInNewContext(read('signals/count.js'),{location:{origin:'https://everqube.com'},navigator:{globalPrivacyControl:privacy},document,MutationObserver:class{constructor(f){listeners.compute=f}observe(){}},fetch:(path,opt)=>{assert.equal(opt.credentials,'omit');assert.equal(opt.referrerPolicy,'no-referrer');assert(!opt.body);calls.push(path);return Promise.resolve()}});
  for(const f of Object.values(listeners)){f();f()}
  assert.deepEqual(calls,privacy?[]:['/signals/interest.txt','/signals/custom.txt','/signals/draft.txt']);
@@ -27,4 +27,14 @@ for(const [market,currency] of [['ca','CAD'],['uk','GBP'],['us','USD'],['unknown
  vm.runInNewContext(read('sale-planner/engine.js')+'\n'+read('sale-planner/planner.js'),{document,TextEncoder,URLSearchParams,location:{search:'?market='+market}});
  assert.equal(els.unit.value,currency);
  assert(els.title.textContent.startsWith(currency));
+}
+{
+ const sample=read('in/sample.csv').trim();
+ const values={source:sample,rate:'240',margin:'15',discount:'20',unit:'INR'};
+ const els={},node=()=>({append(){},replaceChildren(){}});
+ const document={createElement:node,getElementById:k=>els[k]??={...node(),value:values[k],defaultValue:values[k]}};
+ document.getElementById('unit').options=[{value:'INR'}];
+ vm.runInNewContext(read('sale-planner/engine.js')+'\n'+read('sale-planner/planner.js'),{document,TextEncoder,URLSearchParams,location:{pathname:'/in/',search:'?market=uk'}});
+ els.reset.onclick();assert.equal(els.unit.value,'INR');assert.equal(els.loss.textContent,'₹366.08');assert.equal(els.total.textContent,'₹11,745.96');
+ assert(read('in/index.html').includes(sample));assert(read('in/index.html').includes('₹199'));
 }

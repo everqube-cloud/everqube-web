@@ -5,7 +5,7 @@ function render(){
  try{
  const a=SalePlanner.plan(...['source','rate','discount','margin'].map(k=>el(k).value)),u=el('unit').value;
  const money=c=>{const v=c<0n?-c:c;return (c<0n?'−':'')+(v/100n).toLocaleString('en-US')+'.'+String(v%100n).padStart(2,'0')};
- const fmt=v=>money((v+(v<0n?-5000n:5000n))/10000n);
+ const fmt=v=>(u==='INR'?'₹':'')+money((v+(v<0n?-5000n:5000n))/10000n);
  const good=a.filter(r=>r.status==='Meets target').length;
  const lost=a.reduce((t,r)=>t+(r.net<0n?-r.net:0n),0n);
  el('title').textContent=u+' · '+el('discount').value+'% off · '+el('margin').value+'% target · '+el('rate').value+'/hour';
@@ -31,7 +31,7 @@ el('clear').onclick=()=>{cancel();el('source').value='';el('source').focus()};
 el('reset').onclick=()=>{
  cancel();
  for(const k of ['source','rate','discount','margin'])el(k).value=el(k).defaultValue;
- el('unit').value='USD';render()
+ el('unit').value=el('unit').options?.[0]?.value||'USD';render()
 };
 el('file').onchange=async()=>{
  const file=el('file').files[0];
@@ -48,6 +48,6 @@ el('file').onchange=async()=>{
 };
 if(typeof location!=='undefined'){
  const market=new URLSearchParams(location.search).get('market');
- if(['ca','uk','us'].includes(market))el('unit').value={ca:'CAD',uk:'GBP',us:'USD'}[market]
+ if(location.pathname!=='/in/'&&['ca','uk','us'].includes(market))el('unit').value={ca:'CAD',uk:'GBP',us:'USD'}[market]
 }
 render();

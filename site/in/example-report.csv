@@ -1,0 +1,6 @@
+sku,currency,hourly_pay,discount_percent,target_margin_percent,units,sale_price,min_price,max_discount_percent,total_contribution,decision
+Canvas tote,INR,240,20,15,20,479.20,602.74,,-366.08,Loss
+Soy candle,INR,240,20,15,40,399.20,452.06,9.40,851.84,Reduce discount
+Ceramic cup,INR,240,20,15,25,559.20,566.67,18.93,1957.00,Reduce discount
+Silver studs,INR,240,20,15,15,799.20,720.00,27.92,2689.20,Meets target
+Art print,INR,240,20,15,50,319.20,206.67,48.20,6614.00,Meets target

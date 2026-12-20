@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Discount and profit calculator for Indian sellers in INR | Everqube</title>
+<meta name="description" content="Check your selling price in rupees after delivery costs, packaging, marketplace fees and labour. Estimate the largest discount that preserves your margin.">
+<link rel="canonical" href="https://everqube.com/in/"><link rel="icon" href="/cube.svg">
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/sale-planner/planner.css">
+<script defer src="/sale-planner/engine.js"></script><script defer src="/sale-planner/planner.js?v=in1"></script><script defer src="/signals/count.js?v=in1"></script></head><body><header><nav class="wrap"><a class="brand" href="/"><img src="/cube.svg" alt="" width="35" height="38">EVERQUBE</a><a href="/#tools">Calculators</a><a href="/seller-ai/">Seller AI</a><a href="/pricing/">Pricing</a><a href="/about/">About us</a><a href="/contact/">Contact us</a><a class="cta" href="/app/">Dashboard</a></nav></header>
+
+<main class="wrap"><div class="intro"><div class="kicker">Sale Planner &nbsp; / &nbsp; India · INR</div>
+<h1>Will your festive sale still make money?</h1>
+<p>Check prices in rupees after packaging, delivery, fees and labour. <a href="/sale-planner/">Switch to international currencies</a></p>
+<b>Free for three products</b> · Try all five sample products below. No login or upload. <a href="./example-report.csv" download>See the sample report (CSV)</a>
+</div><noscript>Enable JavaScript to calculate prices in your browser.</noscript>
+<section id="entry"><div class="line"><label>Currency<select id="unit"><option>INR</option></select></label>
+<label>Hourly pay (₹)<input type="number" min="0" step=".01" value="240" id="rate"></label><label>Sale discount (%)<input type="number" min="0" step=".01" max="99.99" id="discount" value="20"></label><label>Target margin (%)<input type="number" min="0" max="99.99" step=".01" id="margin" value="15"></label></div>
+<small>Currency labels only. No conversion. The sample uses fictional costs and fees.</small>
+<details open><summary>Product data</summary><p><a href="./sample.csv" download>Download the CSV template</a> or edit the example. For your own list, the summary covers up to 1,000 products and the table shows three, starting with losses. Use your own costs and effective fee rates. No customer details. All calculations run locally.</p>
+<label>Choose a CSV file (up to 1 MB)<input type="file" id="file" accept=".csv,text/csv"></label>
+<textarea id="source" rows="6" spellcheck="false" autocomplete="off" aria-label="Product CSV">sku,price,cost,fee_percent,minutes,units
+Soy candle,499,250,12,20,40
+Canvas tote,599,300,12,35,20
+Silver studs,999,420,10,30,15
+Ceramic cup,699,345,10,20,25
+Art print,399,135,10,5,50</textarea>
+<small>Price is the regular unit price. Cost includes materials, packaging, seller-paid shipping, fixed fees and other variable expenses per unit. Exclude labour and percentage fees from cost. Minutes are per unit. Units are expected sales and default to one if the column is omitted. For example, 10 in fee_percent means 10% of the discounted price. For Etsy, enter your own effective fees. Use decimal points, up to two decimals and 1,000 unique product codes. This is a custom template, not a direct Etsy export.</small></details>
+<div class="line"><button id="run">Check promotion</button><div><button id="reset" class="secondary">Load example</button> <button id="clear" class="secondary">Clear</button></div></div><div role="alert" id="error"></div></section>
+<div id="report" tabindex="-1" hidden><h2 id="title"></h2><article aria-live="polite"><div><small>Products meeting target</small><b id="count"></b></div><div><small>Loss on negative items</small><b id="loss"></b></div><div><small>Combined contribution</small><b id="total"></b></div></article>
+<section><div class="line"><h2><span id="scope">Promotion decisions</span></h2><button id="print" class="secondary">Print / Save PDF</button></div>
+<p id="tip"></p><div class="scroll" tabindex="0"><table><thead><tr><th>Product</th><th>Sale price</th><th>Min. price</th><th>Max. off</th><th>Units</th><th>Contribution</th><th>Decision</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p><small>Contribution includes labour and is shown for all expected units. A dash under Max. off means the current price already misses the target. A dash under Min. price means no positive price meets the target at this fee and cost. A zero sale price is invalid.</small></p></section></div>
+<div class="band slim"><div><div class="kicker">Proposed full report · ₹199 per report in India</div>
+<h2>Planning a sale across your shop?</h2><p>Get a minimum price, maximum discount and suggested action for every product in one CSV and printable report. Up to 1,000 products. No subscription.</p>
+<p>We’re testing demand. Checkout is closed. Send an email to request a launch notice. No order or payment is created.</p></div>
+<a class="cta" href="/contact/?topic=india" target="_blank" rel="noopener">Request a launch email ↗</a></div>
+<h2>How to use these estimates</h2><p>Minimum price covers costs, labour and the target margin after the percentage fee. Labour rounds up and sale prices round down to the paisa. Maximum discounts round down to 0.01 percentage points. Totals assume the entered quantities sell. Small amounts can round to zero. Excludes overhead and taxes. Check fees, shipping and platform rounding before changing prices.</p>
+<section><h2>Why a ₹499 candle misses its margin</h2><p>At ₹240 per hour, 20 minutes of work costs ₹80. Add ₹250 in materials, packaging and delivery. A 20% discount reduces the selling price to ₹399.20. After a 12% fee, the contribution is about ₹21.30 per candle. To keep a 15% margin, charge at least ₹452.06.</p><p>Use your own effective fees and consistent tax-exclusive amounts. GST and the cost of failed deliveries are excluded. For cash on delivery, also check the <a href="/tools/cod-profit/">COD profit calculator</a>.</p></section></main><footer class="wrap"><span>© 2026 Everqube</span><a href="/about/">About us</a><a href="/contact/">Contact us</a><a href="/pricing/">Pricing</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></footer></body></html>
