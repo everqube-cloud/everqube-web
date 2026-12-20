@@ -5,7 +5,7 @@
 <script>
 const topic=document.querySelector('#topic'),note=document.querySelector('#note'),feedback=document.querySelector('#feedback');
 if(location.search==='?topic=audit'){topic.selectedIndex=3;note.value='Please email me when Margin Audit is available. My store has about ___ products.'}
-if(location.search==='?topic=sale'){topic.value='Sale Planner launch request';note.value='Please email me when the US$9 Sale Planner report is available.'}
+if(location.search==='?topic=sale'){topic.value='Sale Planner launch request';note.value='Please email me when Sale Planner Pro passes become available.'}
 const msg=()=>topic.value+'\n\n'+note.value.trim();
 document.querySelector('#compose').onsubmit=e=>{e.preventDefault();if(!note.value.trim()){feedback.textContent='Enter your message first.';return}feedback.textContent='Send from your email app. If no app opens, copy your message and email us directly.';location.href='mailto:everqubetech@gmail.com?subject='+encodeURIComponent('Everqube — '+topic.value)+'&body='+encodeURIComponent(note.value.trim())};
 document.querySelector('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(msg());feedback.textContent='Copied. Paste into your email app.'}catch{note.select();feedback.textContent='Copy the selected message manually.'}};

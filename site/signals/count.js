@@ -14,7 +14,10 @@
  if(source){
   const report=document.getElementById('report');
   new MutationObserver(()=>{
-   if(!report.hidden&&source.value.trim()!==source.defaultValue.trim())count('custom')
+   if(!report.hidden&&source.value.trim()!==source.defaultValue.trim()){
+    count('custom');
+    if(report.dataset?.bulk==='yes')count('bulk')
+   }
   }).observe(report,{attributes:true,attributeFilter:['hidden']})
  }
  document.getElementById('compose')?.addEventListener('submit',()=>{
