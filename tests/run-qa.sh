@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+: "${ZIP:?Set ZIP to the absolute path of the private Margin Audit 1.0 archive}"
+test -f "$ZIP"
+node --test tests/edges.cjs
+node tests/calculators.cjs
+node tests/offline.cjs
+python3 tests/site-check.py
+node tests/audit-csv.cjs "$ZIP"
+for suite in private-product purchase confirmation purchase-page; do
+ node "tests/$suite.mjs" "$ZIP"
+done

@@ -277,7 +277,7 @@ function shell(n){
  if(!user)return;
  const item=i=>'<button data-do="'+i+'" '+(n===i||n===7&&i===0?'aria-current="page"':'')+'>'+icon([6,7,8,9,14,12,13][i])+tr(tabs[i])+'</button>';
  side.innerHTML='<b>'+brand+'EVERQUBE</b><small>'+tr('WORKSPACE|कार्यक्षेत्र')+'</small>'+[0,1,2].map(item).join('')+'<small>'+tr('ACCOUNT|खाता')+'</small>'+[3,4,5,6].map(item).join('')+'<footer><button data-do="lock">'+icon(15)+account()+'</button><small>v0.5.2</small></footer>';
- el('header').insertAdjacentHTML('beforeend','<span id="ready"></span><div class="actions">'+selector(tr('Currency|मुद्रा'))+(n===7?'':'<button data-do="lang">'+tr('हिन्दी|English')+'</button>')+'<button class="avatar" data-do="3" aria-label="'+tr(tabs[3])+'">'+faces[user.avatar]+'</button></div>');
+ el('header').insertAdjacentHTML('beforeend','<span id="ready"></span><div class="actions">'+selector(tr('Currency|मुद्रा'))+'<button data-do="lang">'+tr('हिन्दी|English')+'</button>'+'<button class="avatar" data-do="3" aria-label="'+tr(tabs[3])+'">'+faces[user.avatar]+'</button></div>');
  status();
 }
 function catalog(n,list,who){
@@ -380,8 +380,10 @@ document.addEventListener('click',async e=>{
  if(page===1)render(1);else e.target.closest('button').setAttribute('aria-pressed',user.fav.includes(i));return
  }
  if(action==='lang'){
+ const query=el('search')?.value;
  const draft=page===7?Array.from(form.elements,f=>f.value):null;
  const generic=user&&!secret&&user.name===tr('Guest|अतिथि');hi=!hi;if(generic)user.name=tr('Guest|अतिथि');try{localStorage.setItem('eq.lang',hi?'hi':'en')}catch{}render(page);
+ if(query&&el('search')){el('search').value=query;el('search').dispatchEvent(new Event('input'))}
  if(draft){Array.from(form.elements).forEach((f,i)=>f.value=draft[i]);calculate()}
  return}
  if(action==='guest'&&!user){user=blank(tr('Guest|अतिथि'));start();return}
