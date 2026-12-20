@@ -6,7 +6,14 @@ const hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).joi
 const key=(secret)=>crypto.subtle.importKey('raw',encoder.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
 const sign=async(s,m)=>hex(await crypto.subtle.sign('HMAC',await key(s),encoder.encode(m)));
 const valid=async(s,m,h)=>typeof h==='string'&&/^[a-f0-9]{64}$/.test(h)&&crypto.subtle.verify('HMAC',await key(s),Uint8Array.from(h.match(/../g),x=>parseInt(x,16)),typeof m==='string'?encoder.encode(m):m);
-const emailOK=e=>typeof e==='string'&&e.length<=254&&/^[a-zA-Z0-9_+.-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(e);
+function emailOK(e){
+ if(typeof e!=='string'||e.length>254||e.includes('..'))return false;
+ const parts=e.split('@');
+ if(parts.length!==2)return false;
+ const [name,host]=parts;
+ return /^[a-zA-Z0-9_+.-]{1,64}$/.test(name)&&!name.startsWith('.')&&!name.endsWith('.')&&
+  /\.[A-Za-z]{2,}$/.test(host)&&host.split('.').every(label=>/^[a-zA-Z0-9-]{1,63}$/.test(label)&&!label.startsWith('-')&&!label.endsWith('-'));
+}
 const orderOK=o=>typeof o==='string'&&/^order_[a-zA-Z0-9]+$/.test(o);
 const payOK=p=>typeof p==='string'&&/^pay_[a-zA-Z0-9]+$/.test(p);
 const json=(data,status=200,extra={})=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store','X-Robots-Tag':'noindex',...extra}});

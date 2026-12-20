@@ -33,6 +33,7 @@ assert.equal((await run(start,{...env,EVERQUBE_PRODUCTS:{get:async()=>'corrupt'}
 if(!process.argv[2]){console.log('Closed-state checks passed. Provide the private release ZIP for the full mocked purchase test.');process.exit(0)}
 assert.equal((await run({extra:'x'.repeat(2049)})).status,413);
 assert.equal((await onRequest({env,request:new Request(host+'/api/purchase?webhook=1',{method:'POST',body:'x'.repeat(65537)})})).status,413);
+for(const email of ['a..b@example.com','.a@example.com','a@bad..com','a@-host.com','a@host-.com','a'.repeat(65)+'@example.com'])assert.equal((await run({...start,email})).status,400,email);
 const opened=await run(start);assert.equal(opened.status,200);assert.equal(stored.amount,49900);
 const cb={action:'verify',razorpay_order_id:order,razorpay_payment_id:pay,razorpay_signature:mac(env.RAZORPAY_LIVE_KEY_SECRET,order+'|'+pay),email:'wrong@example.com'};
 assert.equal((await run(cb)).status,403);

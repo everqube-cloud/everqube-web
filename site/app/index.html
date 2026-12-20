@@ -167,13 +167,29 @@ function minimumPrice(inputs,formatter){
  const factor=10n**BigInt(formatter.resolvedOptions().maximumFractionDigits);
  return share>0n?ceiling((a+b+c)*100n*factor,share)/Number(factor):NaN;
 }
+// All denominators here are powers of ten. Convert once after exact arithmetic.
+function decimal(n,scale){return Number(String(n)+'e-'+(String(scale).length-1))}
+function adLimit(n,formatter){
+ const [s,v]=scaled([n]);
+ const factor=10n**BigInt(formatter.resolvedOptions().maximumFractionDigits);
+ return formatter.format(decimal(v*factor/s,factor));
+}
+function codMargin(x,rto){
+ const [s,sale,cost,ship,fee,r,returns,back,refund]=scaled([...x.slice(0,4),rto,...x.slice(5,8)]);
+ const h=100n*s;
+ return decimal((h-r)*((h-returns)*(sale-cost)-h*fee-returns*refund)-h*h*ship-h*r*back,h*h*s);
+}
+function delta(a,b){
+ const [s,x,y]=scaled([a,b]);
+ return decimal(x-y,s);
+}
 function calc(i,x){
  const [a,b,c,d]=x,na=NaN;
- const cod=r=>(1-r/100)*((1-x[5]/100)*(a-b)-d-x[5]/100*x[7])-c-r/100*x[6];
+ const cod=r=>codMargin(x,r);
 
  if(i===0){
   const m=cod(x[4]),z=cod(x[9]);
-  return [m<0?na:m,(100-x[4])*(1-x[5]/100),m-x[8],100*(m-x[8]),100*(z-x[8]),100*(z-m)];
+  return [m<0?na:m,(100-x[4])*(1-x[5]/100),delta(m,x[8]),100*delta(m,x[8]),100*delta(z,x[8]),100*delta(z,m)];
  }
  if(i===1){
   const k=a+b+c,p=minimumPrice(x,money);
@@ -181,9 +197,9 @@ function calc(i,x){
  
   return [p,k,p*d/100,p*(1-d/100)-k,minimumPrice([a,b,c,d,0],money)];
  }
- if(i===2){const m=a-b;return [c>0?a/c:na,m>0?a/m:na,m>=0?m:na,m-c,a>0?(m-c)*100/a:na]}
+ if(i===2){const m=delta(a,b);return [c>0?a/c:na,m>0?a/m:na,m>=0?m:na,delta(m,c),a>0?delta(m,c)*100/a:na]}
  const [S,A,B,C,D]=scaled(x);
- if(i===3)return [a===0?0:b>c?ceiling(A,B-C):na,b-c,(b-c)*d-a];
+ if(i===3)return [a===0?0:b>c?ceiling(A,B-C):na,delta(b,c),decimal((B-C)*D-A*S,S*S)];
  if(i===4){const v=a*(100-b)/100,per=A*(100n*S-B)-100n*S*C;return [v,a-v,v-c,d===0?0:per>0n?ceiling(D*(A-C)*100n,per):na]}
  const p=ceiling(A*B+C*S,S*S);return [p,a*b,d-p,d<=p?1:0];
 }
@@ -195,6 +211,7 @@ function display(n,i){
   return tr('Not feasible|संभव नहीं');
  }
  const type=spec.FORMAT[tool][i];
+ if((tool===0&&i===0)||(tool===2&&i===2))return adLimit(n,money);
  if(type==='r')return money.format(n);
  if(type==='a')return n?tr('Reorder now|अभी ऑर्डर दें'):tr('Stock sufficient|पर्याप्त स्टॉक');
  if(type==='n')return n.toLocaleString(navigator.language);
@@ -259,7 +276,7 @@ function shell(n){
  side.replaceChildren();
  if(!user)return;
  const item=i=>'<button data-do="'+i+'" '+(n===i||n===7&&i===0?'aria-current="page"':'')+'>'+icon([6,7,8,9,14,12,13][i])+tr(tabs[i])+'</button>';
- side.innerHTML='<b>'+brand+'EVERQUBE</b><small>'+tr('WORKSPACE|कार्यक्षेत्र')+'</small>'+[0,1,2].map(item).join('')+'<small>'+tr('ACCOUNT|खाता')+'</small>'+[3,4,5,6].map(item).join('')+'<footer><button data-do="lock">'+icon(15)+account()+'</button><small>v0.5.1</small></footer>';
+ side.innerHTML='<b>'+brand+'EVERQUBE</b><small>'+tr('WORKSPACE|कार्यक्षेत्र')+'</small>'+[0,1,2].map(item).join('')+'<small>'+tr('ACCOUNT|खाता')+'</small>'+[3,4,5,6].map(item).join('')+'<footer><button data-do="lock">'+icon(15)+account()+'</button><small>v0.5.2</small></footer>';
  el('header').insertAdjacentHTML('beforeend','<span id="ready"></span><div class="actions">'+selector(tr('Currency|मुद्रा'))+(n===7?'':'<button data-do="lang">'+tr('हिन्दी|English')+'</button>')+'<button class="avatar" data-do="3" aria-label="'+tr(tabs[3])+'">'+faces[user.avatar]+'</button></div>');
  status();
 }
@@ -301,7 +318,7 @@ function render(n){
  if(n===3)html+='<section><label>'+tr('Display name|आपका नाम')+'<input id="who" maxlength="32" value="'+who+'"></label><b>'+tr('Choose an avatar|अवतार चुनें')+'</b><div class="faces">'+faces.map((face,i)=>'<button aria-label="'+tr('Avatar |अवतार ')+(i+1)+'" data-do="face'+i+'" aria-pressed="'+(user.avatar===i)+'">'+face+'</button>').join('')+'</div>'+btn('profile','Save profile|प्रोफ़ाइल सेव करें','primary')+'</section>'+btn(4,tabs[4])+btn('lock',account()+'|'+account());
  if(n===4)html+=btn('lang','Language · हिन्दी|भाषा · English')+'<section id="locklist">'+check('remember','Remember inputs|मान याद रखें')+'<p>'+tr('Switching off retains older entries. Clear them under Security & privacy.|बंद करने से पुराने मान नहीं मिटते। सुरक्षा और गोपनीयता में हटाएँ।')+'</p></section>'+btn(5,tabs[5]);
  if(n===5)html+='<section id="locklist">'+(secret?check('auto','Lock on leaving app|ऐप छोड़ने पर लॉक करें'):'')+'<p>'+tr(secret?'Your profile is encrypted in this browser. No cloud backup or PIN recovery.|प्रोफ़ाइल इसी ब्राउज़र में एन्क्रिप्ट की गई है। क्लाउड बैकअप या पिन रिकवरी नहीं है।':'Guest data is temporary and clears at sign-out.|अतिथि डेटा अस्थायी है और साइन आउट पर मिट जाता है।')+'</p><p>'+tr('The app does not upload calculator values. Hosting may log technical requests.|ऐप आपके आँकड़े अपलोड नहीं करता। होस्ट तकनीकी अनुरोध दर्ज कर सकता है।')+'</p></section>'+btn('clear','Clear inputs and recents|मान और हाल की सूची हटाएँ')+(secret?btn('delete','Delete local profile|स्थानीय प्रोफ़ाइल हटाएँ','danger'):'');
- if(n===6)html+='<section><b>Everqube · v0.5.1</b><p>'+tr('Six offline calculators for online sellers. Estimates only. To install, choose Add to Home Screen in Chrome or Safari.|ऑनलाइन विक्रेताओं के लिए छह ऑफ़लाइन कैलकुलेटर। परिणाम अनुमान हैं। इंस्टॉल करने के लिए Chrome या Safari में होम स्क्रीन पर जोड़ें चुनें।')+'</p><a href="/about/">About Everqube</a><a href="/contact/">Contact us</a></section>';
+ if(n===6)html+='<section><b>Everqube · v0.5.2</b><p>'+tr('Six offline calculators for online sellers. Estimates only. To install, choose Add to Home Screen in Chrome or Safari.|ऑनलाइन विक्रेताओं के लिए छह ऑफ़लाइन कैलकुलेटर। परिणाम अनुमान हैं। इंस्टॉल करने के लिए Chrome या Safari में होम स्क्रीन पर जोड़ें चुनें।')+'</p><a href="/about/">About Everqube</a><a href="/contact/">Contact us</a></section>';
  app.innerHTML=html;
 }
 function login(){
@@ -370,7 +387,7 @@ document.addEventListener('click',async e=>{
  if(action==='guest'&&!user){user=blank(tr('Guest|अतिथि'));start();return}
  if(!user)return;
  if(action==='menu'){
-  drawer.innerHTML='<div class="row"><span class="avatar">'+faces[user.avatar]+'</span><strong>'+escapeText(user.name)+'</strong><button data-do="close" aria-label="'+tr('Close|बंद करें')+'">'+icon(11)+'</button></div><p>'+tr(secret?'Local profile|स्थानीय प्रोफ़ाइल':'Guest session|अतिथि सत्र')+'</p>'+tabs.slice(3).map((t,i)=>btn(i+3,t)).join('')+btn('lock',account()+'|'+account(),'danger')+'<small>EVERQUBE · v0.5.1</small>';
+  drawer.innerHTML='<div class="row"><span class="avatar">'+faces[user.avatar]+'</span><strong>'+escapeText(user.name)+'</strong><button data-do="close" aria-label="'+tr('Close|बंद करें')+'">'+icon(11)+'</button></div><p>'+tr(secret?'Local profile|स्थानीय प्रोफ़ाइल':'Guest session|अतिथि सत्र')+'</p>'+tabs.slice(3).map((t,i)=>btn(i+3,t)).join('')+btn('lock',account()+'|'+account(),'danger')+'<small>EVERQUBE · v0.5.2</small>';
   drawer.showModal();return
  }
  if(action==='close'){drawer.close();return}

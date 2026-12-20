@@ -8,6 +8,15 @@
 <button hidden id="retry">Check payment again</button>
 <p><a href="/pricing/">Pricing</a> · <a href="/terms/">Terms and refunds</a> · <a href="/privacy/">Privacy</a> · <a href="/contact/">Help</a></p></section></main>
 <script>
+function emailOK(e){
+ if(typeof e!=='string'||e.length>254||e.includes('..'))return false;
+ const parts=e.split('@');
+ if(parts.length!==2)return false;
+ const [name,host]=parts;
+ return /^[a-zA-Z0-9_+.-]{1,64}$/.test(name)&&!name.startsWith('.')&&!name.endsWith('.')&&
+  /\.[A-Za-z]{2,}$/.test(host)&&host.split('.').every(label=>/^[a-zA-Z0-9-]{1,63}$/.test(label)&&!label.startsWith('-')&&!label.endsWith('-'));
+}
+
 const $=id=>document.getElementById(id),say=s=>$('msg').textContent=s;
 const call=async payload=>{
  const r=await fetch('/api/purchase',payload?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:{cache:'no-store'});
@@ -25,6 +34,7 @@ async function verify(){
 $('retry').onclick=verify;
 $('buy').onsubmit=async event=>{
  event.preventDefault();const email=$('email').value.trim();
+ if(!emailOK(email))return say('Check the delivery address. Use a complete address such as name@example.com.');
  if(email!==$('confirmEmail').value.trim())return say('The email addresses must match.');
  $('pay').disabled=true;say('Opening Razorpay…');
  try{

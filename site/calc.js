@@ -34,6 +34,22 @@ function minimumPrice(inputs,formatter){
  const factor=10n**BigInt(formatter.resolvedOptions().maximumFractionDigits);
  return share>0n?ceiling((a+b+c)*100n*factor,share)/Number(factor):NaN;
 }
+// All denominators here are powers of ten. Convert once after exact arithmetic.
+function decimal(n,scale){return Number(String(n)+'e-'+(String(scale).length-1))}
+function adLimit(n,formatter){
+ const [s,v]=scaled([n]);
+ const factor=10n**BigInt(formatter.resolvedOptions().maximumFractionDigits);
+ return formatter.format(decimal(v*factor/s,factor));
+}
+function codMargin(x,rto){
+ const [s,sale,cost,ship,fee,r,returns,back,refund]=scaled([...x.slice(0,4),rto,...x.slice(5,8)]);
+ const h=100n*s;
+ return decimal((h-r)*((h-returns)*(sale-cost)-h*fee-returns*refund)-h*h*ship-h*r*back,h*h*s);
+}
+function delta(a,b){
+ const [s,x,y]=scaled([a,b]);
+ return decimal(x-y,s);
+}
 function calculate(){
   const result=el('answer'), rows=el('rows');
   rows.replaceChildren();
@@ -53,15 +69,15 @@ function calculate(){
   const v=Object.fromEntries(Array.from(new FormData(form),([k,n])=>[k,Number(n)]));
   if(form.id==='cod-profit'){
     const kept=r=>(1-r/100)*(1-v.returns/100);
-    const margin=r=>kept(r)*(v.sale-v.product)-v.ship-(1-r/100)*(v.fee+v.returns/100*v.refund)-r/100*v.back;
-    const base=margin(v.rto),net=base-v.ad;
-    result.textContent=base<0?'No break-even':money(base);
+    const margin=r=>codMargin([v.sale,v.product,v.ship,v.fee,r,v.returns,v.back,v.refund],r);
+    const base=margin(v.rto),net=delta(base,v.ad);
+    result.textContent=base<0?'No break-even':adLimit(base,format);
     if(base<0) row('Loss before ads per order',money(-base));
     row('Kept per 100 shipments',(100*kept(v.rto)).toFixed(2));
     row('After ads per shipment',money(net));
     row('After ads per 100 shipments',money(100*net));
-    row('At '+v.alt+'% RTO per 100 shipments',money((margin(v.alt)-v.ad)*100));
-    row('Change per 100 shipments',money((margin(v.alt)-base)*100));
+    row('At '+v.alt+'% RTO per 100 shipments',money((delta(margin(v.alt),v.ad))*100));
+    row('Change per 100 shipments',money((delta(margin(v.alt),base))*100));
   }else if(form.id==='selling-price'){
     const quote=m=>minimumPrice([v.product,v.ship,v.other,v.fee,m],format);
     const price=quote(v.margin),share=100-(v.fee+v.margin);
@@ -75,12 +91,12 @@ function calculate(){
     row('Contribution per sale',money(price*(1-v.fee/100)-cost));
     row('Break-even price',money(quote(0)));
   }else{
-    const budget=v.revenue-v.cost;
+    const budget=delta(v.revenue,v.cost);
     result.textContent=v.spend?(v.revenue/v.spend).toFixed(2)+'×':'No ad spend';
     row('Break-even ROAS',budget>0?(v.revenue/budget).toFixed(2)+'×':'No positive ad budget');
-    row('Break-even ad budget',budget>=0?money(budget):'Already losing money');
-    row('Contribution after ads',money(budget-v.spend));
-    row('Contribution margin after ads',v.revenue?((budget-v.spend)*100/v.revenue).toFixed(2)+'%':'Undefined');
+    row('Break-even ad budget',budget>=0?adLimit(budget,format):'Already losing money');
+    row('Contribution after ads',money(delta(budget,v.spend)));
+    row('Contribution margin after ads',v.revenue?((delta(budget,v.spend))*100/v.revenue).toFixed(2)+'%':'Undefined');
   }
 }
 form.addEventListener('input',calculate);
