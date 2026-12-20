@@ -50,7 +50,7 @@ else{
    get('draftBox').hidden=false;
   }catch(e){get('verdict').textContent=e.message}
  }
- form.oninput=render;form.onreset=()=>queueMicrotask(render);
+ form.oninput=render;form.onreset=()=>setTimeout(render,0);
  form.onsubmit=e=>e.preventDefault();
  get('copy').onclick=async()=>{
   const stamp=revision;
