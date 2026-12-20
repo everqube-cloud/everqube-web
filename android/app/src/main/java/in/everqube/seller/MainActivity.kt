@@ -184,7 +184,7 @@ class MainActivity:Activity(){
   val menu=mapOf("profile" to "Profile|प्रोफ़ाइल","settings" to "Settings|सेटिंग्स","privacy" to "Security & privacy|सुरक्षा और गोपनीयता","about" to "About us|हमारे बारे में")
   for((k,t) in menu)side.put(button(tr(t),chalk){d.dismiss();show(k)})
   side.put(button(tr("Sign out|साइन आउट"),green){d.dismiss();lock()})
-  side.put(label("Everqube  ·  v0.3.1",14))
+  side.put(label("Everqube  ·  v0.3.2",14))
   d.setContentView(ScrollView(this).apply{addView(side)});d.show()
   d.window?.apply{setGravity(Gravity.START);setLayout((resources.displayMetrics.widthPixels*.82).toInt(),-1);if(data.optBoolean("shield",true))addFlags(WindowManager.LayoutParams.FLAG_SECURE)}
  }
@@ -230,7 +230,7 @@ class MainActivity:Activity(){
     })
    }
    else->{
-    b.put(label(tr("About us|हमारे बारे में"),26));b.put(label("EVERQUBE  ·  v0.3.1"))
+    b.put(label(tr("About us|हमारे बारे में"),26));b.put(label("EVERQUBE  ·  v0.3.2"))
     b.put(label(tr("Offline pricing, advertising and stock tools for Indian sellers. Results are estimates.|भारतीय विक्रेताओं के लिए कीमत, विज्ञापन और स्टॉक के ऑफ़लाइन टूल। परिणाम अनुमान हैं।")))
     b.put(label("everqubetech@gmail.com").apply{setTextIsSelectable(true)})
    }
@@ -279,7 +279,7 @@ class MainActivity:Activity(){
                         else -> tr("Not feasible|संभव नहीं")
                     }
                     else -> when(Engine.FORMAT[tool][i]){
-                        'r' -> currency.format(java.math.BigDecimal.valueOf(n))
+                        'r' -> currency.format(Engine.displayedMoney(tool,i,n))
                         'a' -> if(n>0)tr("Reorder now|अभी ऑर्डर दें") else tr("Stock sufficient|पर्याप्त स्टॉक")
                         'n' -> n.toLong().toString()
                         'x' -> String.format(Locale.US,"%.2f×",n)

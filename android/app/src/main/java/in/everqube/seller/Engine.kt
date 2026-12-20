@@ -15,8 +15,16 @@ object Engine {
     fun valid(type: Char, n: Double): Boolean =
         n in 0.0..(if (type == '%') 100.0 else 100000000.0) && (type != 'n' || floor(n) == n)
 
-    private fun cod(x: DoubleArray, r: Double) =
-        (1-r/100)*((1-x[5]/100)*(x[0]-x[1])-x[3]-x[5]/100*x[7])-x[2]-r/100*x[6]
+    private fun cod(x: DoubleArray, r: Double): BigDecimal {
+        fun n(i:Int)=BigDecimal.valueOf(x[i])
+        val returned=BigDecimal.valueOf(r).movePointLeft(2)
+        val after=n(5).movePointLeft(2)
+        return (BigDecimal.ONE-returned)*((BigDecimal.ONE-after)*(n(0)-n(1))-n(3)-after*n(7))-n(2)-returned*n(6)
+    }
+    fun displayedMoney(id:Int,index:Int,n:Double): BigDecimal {
+        val amount=BigDecimal.valueOf(n)
+        return if ((id==0 && index==0)||(id==2 && index==2)) amount.setScale(2,java.math.RoundingMode.DOWN) else amount
+    }
 
     private fun units(total: BigDecimal, per: BigDecimal) = total.divide(per,0,CEILING).toDouble()
 
@@ -28,7 +36,7 @@ object Engine {
         return when(id) {
             0 -> {
                 val m=cod(x,x[4]); val z=cod(x,x[9])
-                doubleArrayOf(if(m<0) na else m,(100-x[4])*(1-x[5]/100),m-x[8],100*(m-x[8]),100*(z-x[8]),100*(z-m))
+                doubleArrayOf(if(m.signum()<0) na else m.toDouble(),(100-x[4])*(1-x[5]/100),(m-n(8)).toDouble(),100*(m-n(8)).toDouble(),100*(z-n(8)).toDouble(),100*(z-m).toDouble())
             }
             1 -> {
                 val k=a+b+c; val share=hundred-n(3)-n(4)
@@ -38,10 +46,10 @@ object Engine {
                 doubleArrayOf(p,k,p*x[3]/100,p*(1-x[3]/100)-k,quote(hundred-n(3)))
             }
             2 -> {
-                val m=a-b
-                doubleArrayOf(if(c>0) a/c else na,if(m>0) a/m else na,if(m>=0) m else na,m-c,if(a>0) (m-c)*100/a else na)
+                val m=(n(0)-n(1)).toDouble()
+                doubleArrayOf(if(c>0) a/c else na,if(m>0) a/m else na,if(m>=0) m else na,(n(0)-n(1)-n(2)).toDouble(),if(a>0) (m-c)*100/a else na)
             }
-            3 -> doubleArrayOf(if(a==0.0) 0.0 else if(b>c) units(n(0),n(1)-n(2)) else na,b-c,(b-c)*x[3]-a)
+            3 -> doubleArrayOf(if(a==0.0) 0.0 else if(b>c) units(n(0),n(1)-n(2)) else na,b-c,((n(1)-n(2))*n(3)-n(0)).toDouble())
             4 -> {
                 val per=n(0)*(hundred-n(1))-n(2)*hundred
                 val v=a*(100-b)/100

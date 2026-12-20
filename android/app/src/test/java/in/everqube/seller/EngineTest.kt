@@ -8,6 +8,18 @@ class EngineTest {
   assertEquals(14.0,Engine.calc(5,doubleArrayOf(0.14,100.0,0.0,14.0))[0],0.0)
   assertEquals(15.0,Engine.calc(5,doubleArrayOf(0.14001,100.0,0.0,14.0))[0],0.0)
  }
+ @Test fun exactBreakEven(){
+  for(r in 0..100){
+   val x=doubleArrayOf(100.0,0.0,100.0-r,0.0,r.toDouble(),0.0,0.0,0.0,0.0,0.0)
+   assertEquals(0.0,Engine.calc(0,x)[0],0.0)
+  }
+  assertEquals(0.0,Engine.calc(3,doubleArrayOf(0.07,0.03,0.02,7.0))[2],0.0)
+ }
+ @Test fun adLimits(){
+  assertEquals("0.00",Engine.displayedMoney(0,0,0.006).toPlainString())
+  assertEquals("0.00",Engine.displayedMoney(2,2,0.006).toPlainString())
+  assertEquals("246.32",Engine.displayedMoney(0,0,246.325).toPlainString())
+ }
  @Test fun examples(){
   listOf(246.325,800.0,5.0,150.0,850.0,104.0).forEachIndexed { i,n ->
    val y=Engine.calc(i,Engine.START[i])
