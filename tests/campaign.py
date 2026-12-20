@@ -21,6 +21,7 @@ with sync_playwright() as pw:
         p.fill('[name=fee]','80')
         assert p.locator('#draftBox').is_hidden() and not p.text_content('#message')
         p.click('button[type=reset]')
+        p.get_by_text('Counter at INR 360.00 per unit',exact=True).wait_for()
         assert '360.00' in p.inner_text('#verdict')
         for slug in ['cod-profit','discount','selling-price','roas','break-even','reorder']:
             p.goto(root+'/tools/'+slug+'/')
