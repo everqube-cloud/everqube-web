@@ -27,7 +27,7 @@ export async function onRequest({request:r,env}){
  if(typeof b?.digest!=='string'||!/^[a-f0-9]{64}$/.test(b.digest))return fail(400);
  async function api(path,body){
   const result=await fetch('https://api.razorpay.com/v1/'+path,{
-   method:body?'POST':'GET',redirect:'error',signal:AbortSignal.timeout(12000),
+   method:body?'POST':'GET',redirect:'manual',
    headers:{Authorization:'Basic '+btoa(id+':'+secret),'Content-Type':'application/json'},
    body:body?JSON.stringify(body):undefined
   });
@@ -39,7 +39,7 @@ export async function onRequest({request:r,env}){
     result.status===400?'rejected':'gateway';
    throw Error(code)
   }
-  return result.json()
+  return result.json().catch(()=>{throw Error('gateway')})
  }
  try{
   if(b.action==='start'){
