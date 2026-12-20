@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wholesale price calculator and minimum order quantity | Everqube</title>
+<meta name="description" content="Check a buyer’s offer against your margin, delivery costs and fees. Find a minimum wholesale order quantity and copy a counteroffer.">
+<link rel="canonical" href="https://everqube.com/tools/wholesale/"><script src="./quote.js" defer></script><link rel="icon" href="/cube.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/offers.css"></head>
+<body><header><nav class="wrap"><a class="brand" href="/"><img src="/cube.svg" alt="" width="35" height="38">EVERQUBE</a><a href="/#tools">Calculators</a><a href="/seller-ai/">Seller AI</a><a href="/pricing/">Pricing</a><a href="/about/">About us</a><a href="/contact/">Contact us</a><a class="cta" href="/app/">Dashboard</a></nav></header>
+<main class="wrap"><div class="intro"><div class="kicker"><a href="/#tools">Seller tools</a> / Wholesale</div>
+<h1>Can you accept this order?</h1><p>Enter the buyer’s offer to find the lowest unit price that meets your target. The example assumes one shipment.</p></div>
+<div class="grid"><section><div class="row"><h2>Order details</h2><button type="reset" form="deal">Reset example</button></div>
+<form id="deal"><label>Currency<select name="currency"><option>INR</option><option>USD</option><option>GBP</option><option>CAD</option><option>EUR</option><option>ZAR</option></select></label>
+<label>Units requested<input name="units" required inputmode="numeric" value="50" maxlength="7"></label>
+<label>Offer per unit<input name="offer" required inputmode="decimal" value="350" maxlength="12"></label>
+<label>Cost per unit<input name="cost" required inputmode="decimal" value="250" maxlength="12"></label>
+<label>Fixed cost per order<input name="fixed" required inputmode="decimal" value="1000" maxlength="12"></label>
+<label>Fee on sales (%)<input name="fee" required inputmode="decimal" value="0" maxlength="6"></label>
+<label>Target margin (%)<input name="target" required inputmode="decimal" value="25" maxlength="6"></label></form>
+<p>Include materials, labor and per-piece packaging in unit cost. Enter one-time packing and delivery charges in fixed cost. Currency changes labels only.</p>
+<small>Use amounts before tax. The estimate excludes unentered overhead and assumes constant unit costs and fees.</small></section>
+<article class="deal"><div class="kicker">Order review</div><div aria-live="polite"><h2 id="verdict">Enable JavaScript to calculate.</h2><div id="summary"></div></div>
+<div id="draftBox" hidden><h3>Buyer message</h3><p id="message"></p><button id="copy">Copy quote</button> <span id="notice" role="status"></span></div></article></div>
+<section><h2>How the minimum price works</h2>
+<p>For 50 pieces at ₹250 each, add ₹1,000 for delivery and packing. Total cost is ₹13,500. To keep 25% of sales with no fees, divide ₹13,500 by 0.75 and then by 50. The result is ₹360 per piece.</p>
+<p>At ₹350, the buyer would need to order at least 80 pieces, assuming delivery still costs ₹1,000. If your shipping rate changes, recalculate the order.</p>
+<a href="/sale-planner/?market=in">Compare discounts for several products →</a></section></main><footer class="wrap"><span>© 2026 Everqube</span><a href="/about/">About us</a><a href="/contact/">Contact us</a><a href="/pricing/">Pricing</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></footer></body></html>

@@ -9,6 +9,19 @@ with sync_playwright() as pw:
         p.set_default_timeout(8000)
         errors=[]
         p.on('pageerror',lambda e:errors.append(str(e)))
+        p.goto(root+'/')
+        assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),'home'
+        p.get_by_text('Check a wholesale offer',exact=True).click()
+        assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),'quote'
+        assert '360.00' in p.inner_text('#verdict')
+        assert '80' in p.inner_text('#summary')
+        assert p.inner_text('#message')=='For 50 units, our price is INR 360.00 each, totaling INR 18,000.00 before tax.'
+        p.fill('[name=units]','80')
+        assert 'meets' in p.inner_text('#verdict')
+        p.fill('[name=fee]','80')
+        assert p.locator('#draftBox').is_hidden() and not p.text_content('#message')
+        p.click('button[type=reset]')
+        assert '360.00' in p.inner_text('#verdict')
         for slug in ['cod-profit','discount','selling-price','roas','break-even','reorder']:
             p.goto(root+'/tools/'+slug+'/')
             assert p.locator('.planner-link a').count()==2,slug

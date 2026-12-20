@@ -6,6 +6,9 @@ test -f "$ZIP"
 node --test tests/edges.cjs
 node tests/calculators.cjs
 node tests/sale-planner.cjs
+node tests/campaign.cjs
+node tests/wholesale.cjs
+node tests/passes.mjs
 node tests/growth.cjs
 node tests/public-pages.cjs
 node tests/offline.cjs
