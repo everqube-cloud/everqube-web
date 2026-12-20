@@ -31,7 +31,14 @@ export async function onRequest({request:r,env}){
    headers:{Authorization:'Basic '+btoa(id+':'+secret),'Content-Type':'application/json'},
    body:body?JSON.stringify(body):undefined
   });
-  if(!result.ok)throw Error('Gateway unavailable');
+  if(!result.ok){
+   const data=await result.json().catch(()=>({}));
+   const reason=String(data.error?.description||'');
+   const code=result.status===401||/authentication failed/i.test(reason)?'auth':
+    /currency|international/i.test(reason)?'currency':result.status===429?'limit':
+    result.status===400?'rejected':'gateway';
+   throw Error(code)
+  }
   return result.json()
  }
  try{
@@ -49,5 +56,8 @@ export async function onRequest({request:r,env}){
   if(o.id!==order||o.notes?.product!==product||o.notes.digest!==b.digest||!matches(o)||o.status!=='paid'||
      p.id!==payment||p.order_id!==order||!matches(p)||p.status!=='captured'||p.captured!==true||p.amount_refunded!==0)return fail(409);
   return reply({ok:true,digest:b.digest})
- }catch{return fail(502)}
+ }catch(err){
+  const code=['auth','currency','limit','rejected','gateway'].includes(err.message)?err.message:'network';
+  return reply({ok:false,code},502)
+ }
 }

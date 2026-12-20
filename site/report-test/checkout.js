@@ -2,7 +2,10 @@
 const el=id=>document.getElementById(id),say=text=>el('status').textContent=text;
 const api=async data=>{
  const r=await fetch('/api/report-test',data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});
- if(!r.ok)throw Error('Request failed');
+ if(!r.ok){
+  const data=await r.json().catch(()=>({}));
+  throw Error(data.code||'request')
+ }
  return r.json()
 };
 const unlock=()=>{el('fields').disabled=false;el('pay').disabled=false};
@@ -35,7 +38,7 @@ el('pay').onclick=async()=>{
   say('Preparing test checkout…');
   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(csv))),n=>n.toString(16).padStart(2,'0')).join('');
   if(!window.Razorpay)await new Promise((resolve,reject)=>{
-   const s=document.createElement('script');s.onload=resolve;s.onerror=reject;s.src='https://checkout.razorpay.com/v1/checkout.js';document.head.append(s)
+   const s=document.createElement('script');s.onload=resolve;s.onerror=()=>reject(Error('script'));s.src='https://checkout.razorpay.com/v1/checkout.js';document.head.append(s)
   });
   const o=await api({action:'start',digest});
   if(!o.key.startsWith('rzp_test_')||o.amount!==900||o.currency!=='USD')throw Error();
@@ -55,5 +58,17 @@ el('pay').onclick=async()=>{
     el('retry').onclick=verify;verify()
    }
   }).open()
- }catch{say('Unable to start test checkout. Check the sandbox configuration.');unlock()}
+ }catch(e){
+  const hints=new Map([
+   ['script','Razorpay checkout script failed to load.'],
+   ['auth','Razorpay rejected the sandbox credentials.'],
+   ['currency','Razorpay rejected the currency or international payment request.'],
+   ['limit','Test order limit reached. Try later.'],
+   ['rejected','The gateway rejected the test order details.'],
+   ['gateway','The gateway returned an error.'],
+   ['network','The server could not reach the gateway.'],
+   ['request','The preview rejected the order request.']
+  ]);
+  say(hints.get(e.message)||'Checkout could not open in this browser.');unlock()
+ }
 };

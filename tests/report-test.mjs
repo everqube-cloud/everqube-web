@@ -60,3 +60,7 @@ patch={};await nodes.retry.onclick();assert.equal(await download.text(),csv);
 assert.equal(nodes.rows.children.length,6);assert.equal(nodes.result.hidden,false);
 assert.equal(receipts.length,2);
 console.log('Simulated checkout UI through API and delivery passed cancellation, delayed capture, retry without a new charge, CSV contents and printable rows');
+for(const [status,description,code] of [[401,'private','auth'],[400,'currency unavailable','currency'],[400,'payment rejected','rejected'],[429,'private','limit']]){
+ globalThis.fetch=async()=>Response.json({error:{description}},{status});
+ assert.deepEqual(await (await post(start)).json(),{ok:false,code});
+}
