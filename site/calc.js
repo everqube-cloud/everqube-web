@@ -90,6 +90,25 @@ function calculate(){
     row('Platform fee',money(price*v.fee/100));
     row('Contribution per sale',money(price*(1-v.fee/100)-cost));
     row('Break-even price',money(quote(0)));
+  }else if(form.id==='break-even'){
+    const [S,F,P,C,Q]=scaled([v.fixed,v.price,v.cost,v.qty]);
+    result.textContent=!F?'0':P>C?((F+P-C-1n)/(P-C)).toLocaleString(navigator.language):'Not feasible';
+    row('Contribution per unit',money(delta(v.price,v.cost)));
+    row('Expected profit or loss',money(decimal((P-C)*Q-F*S,S*S)));
+  }else if(form.id==='discount'){
+    const [S,P,R,C,Q]=scaled([v.price,v.rate,v.cost,v.qty]);
+    const h=100n*S,price=P*(h-R),per=price-C*h,total=Q*(P-C)*100n;
+    result.textContent=money(decimal(price,S*h));
+    row('Buyer saves',money(decimal(P*R,S*h)));
+    row('Contribution per unit',money(decimal(per,S*h)));
+    row('Units for same earnings',!Q?'0':per>0n?((total+per-1n)/per).toLocaleString(navigator.language):'Not feasible');
+  }else if(form.id==='reorder'){
+    const [S,A,B,C,D]=scaled([v.daily,v.lead,v.buffer,v.stock]);
+    const point=(A*B+C*S+S*S-1n)/(S*S),gap=D/S-point;
+    result.textContent=point.toLocaleString(navigator.language);
+    row('Demand during lead time',decimal(A*B,S*S).toLocaleString(navigator.language));
+    row('Units above threshold',gap.toLocaleString(navigator.language));
+    row('Action',gap<=0n?'Reorder now':'Stock sufficient');
   }else{
     const budget=delta(v.revenue,v.cost);
     result.textContent=v.spend?(v.revenue/v.spend).toFixed(2)+'×':'No ad spend';
@@ -104,13 +123,13 @@ form.addEventListener('reset',()=>setTimeout(calculate,0));
 form.addEventListener('submit',e=>e.preventDefault());
 
 const drafts=new Map();
-el('picker').innerHTML=selector('Currency');
+if(el('picker'))el('picker').innerHTML=selector('Currency');
 function updateUnit(){
  format=currencyFormat();
  document.querySelectorAll('.cc').forEach(n=>n.textContent=unit);
  calculate();
 }
-el('currency').onchange=e=>{
+if(el('currency'))el('currency').onchange=e=>{
  drafts.set(unit,Array.from(form.elements,x=>x.value));
  rememberCurrency(e.target.value);
  Array.from(form.elements).forEach((x,i)=>x.value=drafts.get(unit)?.[i]??x.defaultValue);

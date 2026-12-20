@@ -29,7 +29,7 @@ export async function onRequest({request:r,env:e}){
  const id=e.RAZORPAY_LIVE_KEY_ID,secret=e.RAZORPAY_LIVE_KEY_SECRET,t=e.PURCHASE_SIGNING_SECRET,w=e.RAZORPAY_LIVE_WEBHOOK_SECRET;
  const active=u.origin===origin&&e.ENABLE_PAID_DELIVERY==='yes'&&e.EVERQUBE_PRODUCTS&&
  /^rzp_live_[A-Za-z0-9]+$/.test(id)&&secret?.length>=12&&t?.length>=32&&w?.length>=16&&new Set([t,w,secret]).size===3;
- const selling=!!(active&&e.ENABLE_LIVE_CHECKOUT==='yes'&&e.ENABLE_ORDER_EMAILS==='yes'&&e.RESEND_API_KEY?.startsWith('re_'));
+ const selling=!!(active&&e.APPROVED_OFFER==='margin-audit-v1-499'&&e.ENABLE_LIVE_CHECKOUT==='yes'&&e.ENABLE_ORDER_EMAILS==='yes'&&e.RESEND_API_KEY?.startsWith('re_'));
  if(r.method==='GET')return json({selling});
  if(!active||r.method!=='POST')return fail(404);
  if(!hook&&(r.headers.get('Origin')!==origin||r.headers.get('Content-Type')!=='application/json'))return fail(403);

@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 test -f "$ZIP"
 node --test tests/edges.cjs
 node tests/calculators.cjs
+node tests/public-pages.cjs
 node tests/offline.cjs
 python3 tests/site-check.py
 node tests/audit-csv.cjs "$ZIP"

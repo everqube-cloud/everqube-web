@@ -9,3 +9,10 @@
   Cache-Control: no-cache
 /ai/bidpilot/sw.js
   Cache-Control: no-cache
+
+/app/sw.js
+  Cache-Control: no-cache
+/checkout/*
+  Cache-Control: no-store
+/purchase/*
+  Cache-Control: no-store

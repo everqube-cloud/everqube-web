@@ -3,7 +3,7 @@ import {createHmac,randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const host='https://everqube.com',order='order_example',pay='pay_example';
-const env={ENABLE_ORDER_EMAILS:"yes",ENABLE_PAID_DELIVERY:'yes',ENABLE_LIVE_CHECKOUT:'yes',RAZORPAY_LIVE_KEY_ID:'rzp_live_fixture',RAZORPAY_LIVE_KEY_SECRET:randomUUID(),RAZORPAY_LIVE_WEBHOOK_SECRET:randomUUID(),PURCHASE_SIGNING_SECRET:randomUUID(),RESEND_API_KEY:'re_example',EVERQUBE_PRODUCTS:{get:async()=>process.argv[2]?readFileSync(process.argv[2]).toString('base64'):null}};
+const env={APPROVED_OFFER:"margin-audit-v1-499",ENABLE_ORDER_EMAILS:"yes",ENABLE_PAID_DELIVERY:'yes',ENABLE_LIVE_CHECKOUT:'yes',RAZORPAY_LIVE_KEY_ID:'rzp_live_fixture',RAZORPAY_LIVE_KEY_SECRET:randomUUID(),RAZORPAY_LIVE_WEBHOOK_SECRET:randomUUID(),PURCHASE_SIGNING_SECRET:randomUUID(),RESEND_API_KEY:'re_example',EVERQUBE_PRODUCTS:{get:async()=>process.argv[2]?readFileSync(process.argv[2]).toString('base64'):null}};
 const mac=(s,m)=>createHmac('sha256',s).update(m).digest('hex');
 let overrides={},stored,mailFail=false,cookie='',refunded=0,captured=true,created=Math.floor(Date.now()/1000);
 const inbox=new Map();
@@ -27,7 +27,7 @@ const start={action:'order',email:'buyer@example.com',amount:1};
 const status=async(config,origin=host)=>(await onRequest({request:new Request(origin+'/api/purchase'),env:config})).json();
 assert.equal((await status(env)).selling,true);
 assert.equal((await status(env,'https://review-web.everqube-web.pages.dev')).selling,false);
-for(const key of ['ENABLE_PAID_DELIVERY','ENABLE_LIVE_CHECKOUT','ENABLE_ORDER_EMAILS','RESEND_API_KEY','RAZORPAY_LIVE_WEBHOOK_SECRET','PURCHASE_SIGNING_SECRET','EVERQUBE_PRODUCTS']){
+for(const key of ['APPROVED_OFFER','ENABLE_PAID_DELIVERY','ENABLE_LIVE_CHECKOUT','ENABLE_ORDER_EMAILS','RESEND_API_KEY','RAZORPAY_LIVE_WEBHOOK_SECRET','PURCHASE_SIGNING_SECRET','EVERQUBE_PRODUCTS']){
  assert.equal((await status({...env,[key]:undefined})).selling,false,key)
 }
 assert.equal((await run(start,{})).status,404);
