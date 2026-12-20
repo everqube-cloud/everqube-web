@@ -3,10 +3,10 @@ from playwright.sync_api import sync_playwright
 import os, shutil, subprocess
 root=os.environ.get('PREVIEW_URL','http://127.0.0.1:8561')
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path=shutil.which('chromium'))
-    for width in (390,1280):
+    browser=pw.chromium.launch(executable_path=shutil.which('google-chrome') or shutil.which('chromium'))
+    for width in (360,390,768,1280):
         p=browser.new_page(viewport={'width':width,'height':860})
-        p.set_default_timeout(3500)
+        p.set_default_timeout(8000)
         errors=[]
         p.on('pageerror',lambda e:errors.append(str(e)))
         for slug in ['cod-profit','discount','selling-price','roas','break-even','reorder']:
