@@ -12,12 +12,12 @@ export async function onRequest({env,request}){
  const cache=caches.default;
  const hit=await cache.match(k);
  if(hit)return response(await hit.text());
- step='gateway';
- const result=await fetch('https://api.razorpay.com/v1/orders?count=1&from=1577836800&to=1577836801',{headers:{Authorization:'Basic '+btoa(id+':'+secret)},redirect:'error'});
+ step='encoding'; const auth=btoa(id+':'+secret);step='gateway';
+ const result=await fetch('https://api.razorpay.com/v1/orders?count=1&skip=0',{headers:{Authorization:'Basic '+auth},redirect:'manual'});
  step='format';
  const ok=result.status===200&&Array.isArray((await result.json()).items);
  const status=ok?'Storage and gateway verified':'Gateway response '+result.status;
  await cache.put(k,new Response(status,{headers:{'Cache-Control':'public,max-age=600'}})).catch(()=>{});
  return response(status);
- }catch{return response('Check unavailable '+step)}
+ }catch(e){return response('Check unavailable '+step+' '+(e.name==='TypeError'?'transport':'other'))}
 }
