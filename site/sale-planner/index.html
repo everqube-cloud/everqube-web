@@ -1,21 +1,21 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Sale Planner for handmade sellers | Everqube</title>
-<meta name="description" content="Test a shop discount against materials, fees and hourly pay. Find the maximum discount for each handmade item with a free three-product check.">
+<title>Discount and profit margin planner for sellers | Everqube</title>
+<meta name="description" content="Test a shop discount against materials, fees and hourly pay. Find the maximum discount for each product with a free three-product check.">
 <link rel="canonical" href="https://everqube.com/sale-planner/"><link rel="icon" href="/cube.svg">
 <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="./planner.css">
-<script defer src="./engine.js"></script><script defer src="./planner.js?v=markets1"></script><script defer src="/signals/count.js"></script></head><body><header><nav class="wrap"><a class="brand" href="/"><img src="/cube.svg" alt="" width="35" height="38">EVERQUBE</a><a href="/#tools">Calculators</a><a href="/seller-ai/">Seller AI</a><a href="/pricing/">Pricing</a><a href="/about/">About us</a><a href="/contact/">Contact us</a><a class="cta" href="/app/">Dashboard</a></nav></header>
+<script defer src="./engine.js"></script><script defer src="./compare.js"></script><script defer src="./planner.js?v=compare1"></script><script defer src="/signals/count.js"></script></head><body><header><nav class="wrap"><a class="brand" href="/"><img src="/cube.svg" alt="" width="35" height="38">EVERQUBE</a><a href="/#tools">Calculators</a><a href="/seller-ai/">Seller AI</a><a href="/pricing/">Pricing</a><a href="/about/">About us</a><a href="/contact/">Contact us</a><a class="cta" href="/app/">Dashboard</a></nav></header>
 
-<main class="wrap"><div class="intro"><div class="kicker">Sale Planner &nbsp; / &nbsp; Handmade shops</div>
+<main class="wrap"><div class="intro"><div class="kicker">Sale Planner &nbsp; / &nbsp; Product pricing</div>
 <h1>How much can you take off?</h1>
 <p>Test a discount before you put your shop on sale. See which products still cover materials, fees and your time.</p>
-<b>Free for three products</b> · Try all five sample products below. No login or upload. <a href="./example-report.csv" download>See the sample report (CSV)</a>
+<b>Free for three products</b> · Compare 10%, 15% and 20% off. No login or upload. <a id="exampleLink" href="?market=in">Try the ₹500 India example</a>
 </div><noscript>Enable JavaScript to calculate prices in your browser.</noscript>
-<section id="entry"><div class="line"><label>Currency<select id="unit"><option>USD</option><option>GBP</option><option>CAD</option><option>EUR</option><option>ZAR</option></select></label>
+<section id="entry"><div class="line"><label>Currency<select id="unit"><option>INR</option><option selected>USD</option><option>GBP</option><option>CAD</option><option>EUR</option><option>ZAR</option></select></label>
 <label>Hourly pay<input type="number" min="0" step=".01" value="18" id="rate"></label><label>Sale discount (%)<input type="number" min="0" step=".01" max="99.99" id="discount" value="20"></label><label>Target margin (%)<input type="number" min="0" max="99.99" step=".01" id="margin" value="15"></label></div>
 <small>Currency labels only. No conversion. The sample uses fictional costs and fees.</small>
-<details open><summary>Product data</summary><p><a href="./sample.csv" download>Download the CSV template</a> or edit the example. For your own list, the summary covers up to 1,000 products and the table shows three, starting with losses. Use your own costs and effective fee rates. No customer details. All calculations run locally.</p>
+<details open><summary>Product data</summary><p><a id="template" href="./sample.csv" download>Download the CSV template</a> or edit the example. For your own list, the summary covers up to 1,000 products and the table shows three, starting with losses. Use your own costs and effective fee rates. No customer details. All calculations run locally.</p>
 <label>Choose a CSV file (up to 1 MB)<input type="file" id="file" accept=".csv,text/csv"></label>
 <textarea id="source" rows="6" spellcheck="false" autocomplete="off" aria-label="Product CSV">sku,price,cost,fee_percent,minutes,units
 Soy candle,24,11,10,15,40
@@ -26,9 +26,11 @@ Art print,20,6,10,5,50</textarea>
 <small>Price is the regular unit price. Cost includes materials, packaging, seller-paid shipping, fixed fees and other variable expenses per unit. Exclude labor and percentage fees from cost. Minutes are per unit. Units are expected sales and default to one if the column is omitted. For example, 10 in fee_percent means 10% of the discounted price. For Etsy, enter your own effective fees. Use decimal points, up to two decimals and 1,000 unique product codes. This is a custom template, not a direct Etsy export.</small></details>
 <div class="line"><button id="run">Check promotion</button><div><button id="reset" class="secondary">Load example</button> <button id="clear" class="secondary">Clear</button></div></div><div role="alert" id="error"></div></section>
 <div id="report" tabindex="-1" hidden><h2 id="title"></h2><article aria-live="polite"><div><small>Products meeting target</small><b id="count"></b></div><div><small>Loss on negative items</small><b id="loss"></b></div><div><small>Combined contribution</small><b id="total"></b></div></article>
-<section><div class="line"><h2><span id="scope">Promotion decisions</span></h2><button id="print" class="secondary">Print / Save PDF</button></div>
+<section class="screen"><h2>Compare discounts</h2><p>Same quantities at each price. Choose a discount to see the product decisions below.</p><div id="choices"></div></section>
+<section><div class="line"><h2><span id="scope">Promotion decisions</span></h2><button id="print" class="secondary">Print private report</button></div>
 <p id="tip"></p><div class="scroll" tabindex="0"><table><thead><tr><th>Product</th><th>Sale price</th><th>Min. price</th><th>Max. off</th><th>Units</th><th>Contribution</th><th>Decision</th></tr></thead><tbody id="rows"></tbody></table></div>
-<p><small>Contribution includes labor and is shown for all expected units. A dash under Max. off means the current price already misses the target. A dash under Min. price means no positive price meets the target at this fee and cost. A zero sale price is invalid.</small></p></section></div>
+<p><small>Contribution includes labor and is shown for all expected units. A dash under Max. off means the current price already misses the target. A dash under Min. price means no positive price meets the target at this fee and cost. A zero sale price is invalid.</small></p></section>
+<section id="public" class="screen"><div class="kicker">Customer price list</div><h2>Share only products that meet your target</h2><p id="eligible"></p><div id="names"></div><div id="options"><label>Shop name<input id="shop" maxlength="70" placeholder="Your shop"></label><button type="button" id="preview">Preview customer prices ↗</button><p><small>Only the shop name, public product names and sale prices appear in the new tab. Review before printing or saving as PDF.</small></p></div><p role="alert" id="notice"></p></section></div>
 <div class="band slim"><div><div class="kicker">Proposed full report · US$9 once per report</div>
 <h2>Planning a sale across your shop?</h2><p>Get a minimum price, maximum discount and suggested action for every product in one CSV and printable report. Up to 1,000 products. No subscription.</p>
 <p>We’re testing demand. Checkout is closed. Send an email to request a launch notice. No order or payment is created.</p></div>

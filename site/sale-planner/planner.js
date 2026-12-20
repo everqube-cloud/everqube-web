@@ -12,7 +12,8 @@ function render(){
  el('loss').textContent=fmt(lost);el('total').textContent=fmt(a.reduce((t,r)=>t+r.net,0n));el('count').textContent=good+' / '+a.length;
  el('tip').textContent=good===a.length?'All items meet the target under these assumptions.':'Review '+(a.length-good)+(a.length-good===1?' item':' items')+' before applying a blanket discount. Reprice products that miss the target even at full price.';
  const sample=el('source').value.trim()===el('source').defaultValue.trim();
- el('scope').textContent=sample?'Example · all five products':a.length>3?'Free preview · 3 of '+a.length+' products':'Your products';
+ if(typeof compareCampaign==='function')compareCampaign(a,sample,money,fmt);
+ el('scope').textContent=sample?'Example · '+a.length+' products':a.length>3?'Free preview · 3 of '+a.length+' products':'Your products';
  for(const r of sample?a:a.slice(0,3)){const tr=document.createElement('tr');if(r.status!=='Meets target')tr.className='warn';
  for(const v of [r.sku,money(r.sale),r.floor===null?'—':money(r.floor),r.max===null?'—':money(r.max)+'%',String(r.q),fmt(r.net),r.status]){
  const td=document.createElement('td');td.textContent=v;tr.append(td)}
@@ -31,7 +32,7 @@ el('clear').onclick=()=>{cancel();el('source').value='';el('source').focus()};
 el('reset').onclick=()=>{
  cancel();
  for(const k of ['source','rate','discount','margin'])el(k).value=el(k).defaultValue;
- el('unit').value='USD';render()
+ el('unit').value=initialUnit;render()
 };
 el('file').onchange=async()=>{
  const file=el('file').files[0];
@@ -46,8 +47,21 @@ el('file').onchange=async()=>{
  }catch(e){if(id===version)el('error').textContent=e.message}
  finally{if(id===version)el('run').disabled=false}
 };
+let initialUnit=el("unit").value;
 if(typeof location!=='undefined'){
  const market=new URLSearchParams(location.search).get('market');
- if(['ca','uk','us'].includes(market))el('unit').value={ca:'CAD',uk:'GBP',us:'USD'}[market]
+ if(market==='in'){
+  for(const [k,v] of Object.entries({rate:'200',discount:'10',margin:'20',source:`sku,price,cost,fee_percent,minutes,units
+Candle,500,200,10,30,10
+Tote,500,300,10,30,10
+Mug,500,220,10,30,10`}))
+   el(k).value=el(k).defaultValue=v;
+  el('unit').value='INR';
+  el('template').href='./india.csv';
+  el('exampleLink').href='./';
+  el('exampleLink').textContent='Try the US example';
+ }
+ if(['ca' ,'uk','us'].includes(market))el('unit').value={ca:'CAD',uk:'GBP',us:'USD'}[market];
+ initialUnit=el('unit').value;
 }
 render();

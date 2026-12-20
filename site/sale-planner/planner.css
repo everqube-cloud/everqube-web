@@ -40,3 +40,11 @@ table{font-size:10px;table-layout:fixed}
 th,td{padding:5px;white-space:normal;overflow-wrap:anywhere}
 .scroll{overflow:visible}
 }
+#choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+#choices button{display:grid;text-align:left;gap:7px;background:#f2f7f5;color:#164039;border:2px solid #dbe9e4}
+#choices button[aria-pressed=true],#choices button:hover{border-color:#00806a;background:#def6eb}
+#choices strong{font-size:24px}
+#choices span{font-size:14px;overflow-wrap:anywhere}
+#names,#options{max-width:540px;overflow-wrap:anywhere}
+#notice{color:#aa4025}
+@media print{.screen,#report~*{display:none!important}}
