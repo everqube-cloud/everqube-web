@@ -19,3 +19,12 @@ for(const privacy of [true,false]){
  calls.forEach(path=>assert.equal(read(path.slice(1)).trim(),'ok'))
 }
 console.log('US, UK and Canadian rendered results, invalidation, fixed event paths, deduplication and privacy passed');
+for(const [market,currency] of [['ca','CAD'],['uk','GBP'],['us','USD'],['unknown','USD']]){
+ const data={unit:'USD',rate:'18',margin:'15',discount:'20',source:read('sale-planner/sample.csv')};
+ const els={};
+ const node=()=>({append(){},replaceChildren(){}});
+ const document={createElement:node,getElementById:k=>els[k]??={...node(),value:data[k],defaultValue:data[k]}};
+ vm.runInNewContext(read('sale-planner/engine.js')+'\n'+read('sale-planner/planner.js'),{document,TextEncoder,URLSearchParams,location:{search:'?market='+market}});
+ assert.equal(els.unit.value,currency);
+ assert(els.title.textContent.startsWith(currency));
+}
