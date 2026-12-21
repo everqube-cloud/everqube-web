@@ -12,7 +12,7 @@ for(const [k,expected] of [['us',['US$20.67','13.87%','US$1.78']],['uk',['£28.0
 }
 for(const privacy of [true,false]){
  const calls=[],listeners={},box={addEventListener:(n,f)=>listeners[n]=f};
- const document={querySelector:()=>box,getElementById:k=>({source:{value:'Private',defaultValue:'example'},report:{hidden:false},compose:box,topic:{value:'Sale Planner launch request'},note:{value:'Private'}})[k]};
+ const document={querySelector:()=>box,getElementById:k=>({source:{value:'Private',defaultValue:'example'},report:{hidden:false},compose:box,topic:{value:'Sale Planner availability'},note:{value:'Private'}})[k]};
  vm.runInNewContext(read('signals/count.js'),{location:{origin:'https://everqube.com'},navigator:{globalPrivacyControl:privacy},document,MutationObserver:class{constructor(f){listeners.compute=f}observe(){}},fetch:(path,opt)=>{assert.equal(opt.credentials,'omit');assert.equal(opt.referrerPolicy,'no-referrer');assert(!opt.body);calls.push(path);return Promise.resolve()}});
  for(const f of Object.values(listeners)){f();f()}
  assert.deepEqual(calls,privacy?[]:['/signals/interest.txt','/signals/custom.txt','/signals/draft.txt']);
@@ -35,7 +35,7 @@ for(const [market,currency] of [['ca','CAD'],['uk','GBP'],['us','USD'],['unknown
   els.unit.value=unit;
   els.run.onclick();
   assert(!els.report.hidden && !els.proInvite.hidden);
-  assert.equal(els.proNotify.href,'/contact/?topic='+(unit==='INR'?'india':'sale'));
+  assert.equal(els.proNotify.href,'/pro/?currency='+(unit==='INR'?'INR':'USD')+'&days=30');
   assert(els.proPrice.textContent.includes(unit==='INR'?'₹199':'US$3.99'));
   assert(els.proHeadline.textContent.includes('5 products'));
  }

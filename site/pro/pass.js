@@ -171,11 +171,18 @@ call().then(a=>{
  if(!Array.isArray(a.markets)||a.markets.some(c=>c!=='USD'&&c!=='INR'))throw Error();
  markets=a.markets;
  el('billing').textContent=markets.map(c=>c==='INR'?'India · ₹199 for 30 days or ₹499 for 90 days':'International · US$3.99 for 30 days or US$9 for 90 days').join(' / ');
- const term=new URLSearchParams(location.search).get('days');
- if(markets.includes('INR')&&['30','90'].includes(term)){const chosen=el(term==='30'?'short':'long');chosen.textContent+=' · Your choice';el('plans').querySelector('h2').textContent='Your '+term+'-day pass · '+(term==='30'?'₹199':'₹499')}
+ const query=new URLSearchParams(location.search),term=query.get('days'),requested=query.get('currency');
+ const selected=Object.keys(offers).find(k=>offers[k][0]===requested&&['30','90'].includes(term)&&k.endsWith(term+'-v1'));
+ const blocked=selected&&!markets.includes(requested);
  el('access').hidden=false;
- for(const [currency,,id] of Object.values(offers))el(id).hidden=!markets.includes(currency);
+ for(const [plan,[currency,,id]] of Object.entries(offers)){
+  el(id).hidden=!markets.includes(currency)||!!selected&&selected!==plan;
+ }
+ if(selected){
+  el('billing').textContent=blocked?'This pass is unavailable.':('Your choice · '+el(offers[selected][2]).textContent+' · '+term+' exports');
+  if(blocked)markets=[];
+ }
  let code;try{code=sessionStorage.getItem('eq-resume');sessionStorage.removeItem('eq-resume')}catch{}
  if(code){el('clear').hidden=false;el('code').value=code;return el('restore').click()}
- el('plans').hidden=!markets.length;say(markets.length?'Choose a pass or restore access.':'Checkout closed. Existing passes can still be restored.');
+ el('plans').hidden=!markets.length;say(blocked?'This currency is unavailable. See prices or restore an existing pass.':markets.length?'Save your access code before paying, or restore an existing pass.':'Checkout closed. Existing passes can still be restored.');
 }).catch(()=>say('Pass service unavailable.'));

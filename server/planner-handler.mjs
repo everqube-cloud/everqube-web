@@ -24,7 +24,8 @@ export async function handlePlanner({request,env},release={}){
  const approved=plan=>{
   const {currency,amount,days}=quote(plan);
   const setting=env['PLANNER_SELL_'+currency];
-  if(!configured(env)||env.PLANNER_DISPUTES_VERIFIED!=='yes'||setting!=='approved-v1')return false;
+  // The release manifest authorizes exact prices. Retain operator stop switches.
+  if(!configured(env)||(setting!==undefined&&setting!=='approved-v1'))return false;
   return release[plan]===currency+'/'+amount+'/'+days;
  };
  const markets=ready?[['INR','planner-in'],['USD','planner-us']].filter(([,prefix])=>[30,90].every(d=>approved(prefix+d+'-v1'))).map(([c])=>c):[];
@@ -110,10 +111,8 @@ export async function handlePlanner({request,env},release={}){
    await suspend(db,order.id,p.amount_refunded===amount);return reply(403,{status:'refunded'});
   }
   if(p.refund_status!=null||p.amount_refunded!==0||p.status!=='captured'||p.captured!==true)return reply(409);
-  // Existing passes keep their original checks while the merchant connection
-  // is staged. All holds and new sales require full dispute reconciliation.
-  const decision=order.state==='review'||env.PLANNER_DISPUTES_VERIFIED==='yes'||o.notes.disputeCheck==='v1'
-   ? await clearance(gateway,p.created_at,payment):{won:[]};
+  // No access on failed or incomplete reads, even if no webhook has arrived.
+  const decision=await clearance(gateway,p.created_at,payment);
   if(decision.hold){
    await hold(db,order.id,payment,decision.hold);
    return reply(409,{status:'review'});

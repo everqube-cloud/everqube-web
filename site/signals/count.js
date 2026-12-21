@@ -8,7 +8,7 @@
   sent.add(action);
   fetch('/signals/'+action+'.txt',{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true}).catch(()=>{})
  }
- const link=document.querySelector('a[href="/contact/?topic=sale"]');
+ const link=document.querySelector('a[href^="/pro/?currency="]');
  link?.addEventListener('click',()=>count('interest'));
  const source=document.getElementById('source');
  if(source){
@@ -21,6 +21,6 @@
   }).observe(report,{attributes:true,attributeFilter:['hidden']})
  }
  document.getElementById('compose')?.addEventListener('submit',()=>{
-  if(document.getElementById('topic').value==='Sale Planner launch request'&&document.getElementById('note').value.trim())count('draft')
+  if(document.getElementById('topic').value==='Sale Planner availability'&&document.getElementById('note').value.trim())count('draft')
  })
 })();

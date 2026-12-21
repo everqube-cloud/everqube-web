@@ -18,8 +18,8 @@ function render(){
   if(!invite.hidden){
    const india=u==='INR';
    el('proHeadline').textContent='Need decisions for all '+a.length+' products in one CSV?';
-   el('proPrice').textContent='The free preview shows the first 3 decisions. Planned price for 30 exports over 30 days is '+(india?'₹199 in India':'US$3.99 internationally')+'. No automatic renewal.';
-   el('proNotify').href=india?'/contact/?topic=india':'/contact/?topic=sale';
+   el('proPrice').textContent='The free preview shows the first 3 decisions. The price for 30 exports over 30 days is '+(india?'₹199 in India':'US$3.99 internationally')+'. No automatic renewal.';
+   el('proNotify').href='/pro/?currency='+(india?'INR':'USD')+'&days=30';
   }
  }
  if(typeof compareCampaign==='function')compareCampaign(a,sample,money,fmt);

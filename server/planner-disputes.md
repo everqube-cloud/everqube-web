@@ -1,14 +1,10 @@
-# Sale Planner web checkout
+# Sale Planner release controls
 
-Leave server/planner-release.mjs empty until approval. A working Razorpay account alone cannot open either market. Existing passes retain the previous capture and refund checks during staging. A signed hold or a new order marked disputeCheck=v1 always requires the disputes API. The legacy Margin Audit delivery service is separate.
+The owner authorized INR and USD checkout on 22 December 2026 with mandatory provider reconciliation. This does not assert webhook delivery, independent assessment, USD capture or settlement.
 
-## Merchant steps
+The release manifest pins both terms for each currency. A missing environment switch allows the explicit release. PLANNER_SELL_INR or PLANNER_SELL_USD set to paused blocks that currency. Any defined value other than approved-v1 blocks the currency. Empty the manifest to stop all new sales. Preserve existing pass recovery and verify both checkout and pricing availability after changes.
 
-1. Use a separate isolated test environment with test credentials and test data. Never bind live credentials to a preview. The production handler rejects other origins and test keys. The Node tests simulate the gateway and do not confirm merchant API availability.
-2. Confirm the account can read GET /v1/disputes with from, skip and count and a complete collection including boolean has_more. Verify both empty and paginated results. Unexpected responses block new checkout. Check the account's international currency permissions separately.
-3. Put an independent random secret of at least 32 bytes in the production Cloudflare Pages secret PLANNER_DISPUTE_SECRET. Configure the same value only in the dedicated Razorpay live webhook at https://everqube.com/api/planner-dispute. Keep credentials out of chat, logs, code and screenshots. Subscribe to payment.dispute.created, payment.dispute.under_review, payment.dispute.action_required, payment.dispute.lost, payment.dispute.closed and payment.dispute.won. Leave unrelated webhook endpoints unchanged.
-4. Confirm delivery with Razorpay delivery history and verify matching hold, duplicate delivery, and reconciliation in isolation. Only after successful checks set PLANNER_DISPUTES_VERIFIED=yes and redeploy. That flag applies reconciliation to earlier passes too. Keep both sales approvals off until checkout QA is accepted.
-5. Verify hosted checkout, cancellation, retry, capture, delivery, refund and export with the updated browser policies in isolation. Obtain separate approval before any real charge. Confirm live settlement independently. Reopen only approved offers and update paused copy together.
+Production requires the approved origin, live credentials, ledger and separate signed webhook secret. Query Razorpay disputes before every new or resumed checkout and every payment confirmation, restore and export. Reject incomplete results and failed reads. Never mark delivery verified based on a successful read. Check incoming signed notifications separately. Keep the six payment.dispute events on /api/planner-dispute. Keep test data, keys and deployments separate.
 
 ## Operations
 

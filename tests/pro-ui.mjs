@@ -11,20 +11,21 @@ for(const currency of ['USD','INR'])for(const days of [30,90]){
  let answer,delay,release;
  let saved,verified=false,reload=false,download;
  const storage={getItem:()=>saved,setItem:(k,v)=>saved=v,removeItem:()=>saved=null};
- const load=async()=>{
+ const load=async(search="",enabled=[currency])=>{
   const node=()=>({value:'',click(){return this.onclick?.()},removeAttribute(){},replaceChildren(){},append(){},querySelector(){return {}}});
   const els=Object.fromEntries([...html.matchAll(/id="([^"]+)"([^>]*)>/g)].map(([,key,tail])=>[key,{...node(),hidden:tail.includes('hidden')}]));
+  for(const [,key,title] of html.matchAll(/<button id="(short|long|usd30|usd90)">([^<]+)/g))els[key].textContent=title;
   els.source.value=html.split('rows="8">')[1].split('</textarea>')[0];
   for(const [key,v] of Object.entries({unit:'INR',rate:'200',discount:'10',margin:'20'}))els[key].value=v;
   els.fields.reset=()=>{els.rate.value='200';els.unit.value='INR'};
-  const context={crypto,TextEncoder,URLSearchParams,Date:class extends Date{static now(){return clock}},setInterval(fn){interval=fn},Blob,setTimeout(){},sessionStorage:storage,location:{search:'?days='+days,reload(){reload=true}},window:{addEventListener(){}},URL:{createObjectURL(blob){download=blob;return 'local'},revokeObjectURL(){}},
+  const context={crypto,TextEncoder,URLSearchParams,Date:class extends Date{static now(){return clock}},setInterval(fn){interval=fn},Blob,setTimeout(){},sessionStorage:storage,location:{search,reload(){reload=true}},window:{addEventListener(){}},URL:{createObjectURL(blob){download=blob;return 'local'},revokeObjectURL(){}},
    document:{getElementById:key=>els[key],createElement:node,head:{append(script){
     assert(!saved&&!els.proofCode.value&&!els.code.value&&!els.proofFile.value);
     context.window.Razorpay=class{constructor(o){this.o=o}open(){assert.equal(this.o.amount,amount);assert.equal(this.o.currency,currency);this.o.handler({razorpay_order_id:wrong?'order_other':'order_demo',razorpay_payment_id:'pay_demo',razorpay_signature:'mock'})}};script.onload();
    }}},
    fetch:async(url,opt)=>{
     assert.equal(url,'/api/planner');
-    if(!opt.body)return Response.json({ready:true,markets:[currency]});
+    if(!opt.body)return Response.json({ready:true,markets:enabled});
     const b=JSON.parse(opt.body);
     assert.equal(code,b.code);
     if(b.action==='start')return Response.json({status:'checkout',amount,currency,key:'rzp_live_fixture',order:'order_demo'});
@@ -38,6 +39,14 @@ for(const currency of ['USD','INR'])for(const days of [30,90]){
   await vm.runInNewContext(source,context);
   return els;
  };
+ const query='?currency='+currency+'&days='+days;
+ assert(read('pricing/index.html').includes('/pro/'+query.replace('&','&amp;')));
+ const missing=await load(query,[]);
+ assert(missing.plans.hidden);
+ const choice=await load(query,['USD','INR']);
+ const target=usd?'usd'+days:(days===30?'short':'long');
+ assert.equal(choice.billing.textContent,'Your choice · '+choice[target].textContent+' · '+days+' exports');
+ for(const button of ['short','long','usd30','usd90'])assert.equal(choice[button].hidden,button!==target);
  let ui=await load();
  assert.equal(ui.billing.textContent,usd?'International · US$3.99 for 30 days or US$9 for 90 days':'India · ₹199 for 30 days or ₹499 for 90 days');
  assert.equal(ui.short.hidden,usd);assert.equal(ui.long.hidden,usd);

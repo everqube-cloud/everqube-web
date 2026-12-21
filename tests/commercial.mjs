@@ -19,8 +19,8 @@ for(const market of ['sale','india']){
  const fields={topic:{},note:{},compose:{},copy:{},feedback:{}};
  const context={document:{querySelector:id=>fields[id.slice(1)]},location:{search:'?topic='+market}};
  vm.runInNewContext(read('contact/index.html').split('<script>')[1].split('</script>')[0],context);
- assert.equal(fields.topic.value,'Sale Planner launch request');
+ assert.equal(fields.topic.value,'Sale Planner availability');
  assert.match(fields.note.value,market==='sale'?/international/:/India/);
  assert.equal(context.location.href,undefined);
 }
-console.log('Commercial preview matches Pro output. Both regional notification drafts require user action.');
+console.log('Commercial preview matches Pro output. Both regional support drafts require user action.');
