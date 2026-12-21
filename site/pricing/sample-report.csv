@@ -1,0 +1,6 @@
+"sku","currency","hourly_pay","discount_percent","target_margin_percent","units","sale_price","min_price","max_discount_percent","total_contribution","decision"
+"Canvas tote","USD","18","20","15","20","24.00","30.00","0.00","-18.00","Loss"
+"Ceramic cup","USD","18","20","15","25","28.00","30.67","12.37","55.00","Reduce discount"
+"Soy candle","USD","18","20","15","40","19.20","20.67","13.87","71.20","Reduce discount"
+"Silver studs","USD","18","20","15","15","38.40","30.67","36.10","173.40","Meets target"
+"Art print","USD","18","20","15","50","16.00","10.00","50.00","345.00","Meets target"

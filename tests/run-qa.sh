@@ -11,6 +11,7 @@ node tests/wholesale.cjs
 node tests/passes.mjs
 node tests/planner-flow.mjs
 node tests/pro-ui.mjs
+node tests/commercial.mjs
 node tests/growth.cjs
 node tests/public-pages.cjs
 node tests/offline.cjs
