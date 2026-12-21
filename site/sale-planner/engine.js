@@ -63,5 +63,5 @@ const SalePlanner=(()=>{
    return a.priority-b.priority || Number(a[key]-b[key]);
  })
  }
- return {plan}
+ return {plan,parse}
 })();

@@ -1,0 +1,135 @@
+'use strict';
+const el=id=>document.getElementById(id);
+const say=s=>el('status').textContent=s;
+const hex=a=>Array.from(new Uint8Array(a),x=>x.toString(16).padStart(2,'0')).join('');
+let markets=[],url,revision=0,busy=false,ready=false;
+function invalidate(){
+ revision++;
+ if(url)URL.revokeObjectURL(url);
+ el('output').hidden=true;el('list').replaceChildren();el('save').removeAttribute('href');
+ el('notice').textContent='';el('preview').onclick=null;
+}
+function reset(){
+ invalidate();el('work').hidden=true;el('plans').hidden=!ready||!markets.length;
+ say('Restore your existing pass before starting a new one.');
+}
+function fresh(){sessionStorage.removeItem('eq-resume');el('code').value=hex(crypto.getRandomValues(new Uint8Array(32)));reset()}
+el('new').onclick=()=>{
+ try{sessionStorage.setItem('eq-check','1');sessionStorage.removeItem('eq-check')}catch{return say('Allow session storage to start checkout.')}
+ if(el('code').value&&!confirm('This replaces the current code in this tab. Make sure you have saved the previous one.'))return;
+ fresh();
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([el('code').value+'\n'],{type:'text/plain'}));link.download='everqube-pass-'+Date.now()+'.txt';link.click();
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+ el('offers').hidden=true;
+ el('proof').hidden=false;el('proofCode').value='';
+ say('Open the saved text file and paste its code below to confirm you can restore access.');
+};
+el('proofCode').oninput=()=>{
+ const match=el('proofCode').value.trim()===el('code').value&&el('code').value.length===64;
+ el('offers').hidden=!match;say(match?'Recovery code confirmed. Choose your pass.':'Paste all 64 characters from the saved file.');
+};
+el('code').oninput=()=>{sessionStorage.removeItem('eq-resume');reset();el('offers').hidden=true;el('proof').hidden=true};
+for(const id of ['unit','source','rate','discount','margin'])el(id).oninput=invalidate;
+el('fields').onsubmit=e=>e.preventDefault();
+async function call(data){
+ const r=await fetch('/api/planner',data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,code:el('code').value.trim()})}:{});
+ const a=await r.json();
+ if(!r.ok)throw Error(a.status||'check');
+ return a;
+}
+function active(a){
+ if(a.status!=='active')throw Error('check');
+ el('plans').hidden=true;el('work').hidden=false;
+ el('proofCode').value='';
+ el('clear').hidden=false;
+ say(a.days+'-day pass · '+a.remaining+' exports left · Expires '+new Date(a.expires*1000).toLocaleString());
+}
+async function task(fn){
+ if(busy||!ready)return;
+ busy=true;
+ const controls=['proofCode','new','code','restore','short','long','usd30','usd90','export','upload','clear','source','rate','margin','discount','unit'];
+ controls.forEach(id=>el(id).disabled=true);
+ try{await fn()}catch(e){
+  if(e.message!=='invalid'&&e.message!=='limit')reset();say(({different:'An order already exists for another plan. Restore the original order.',limited:'Too many requests. Please wait ten minutes.',closed:'Checkout is closed.',pending:'Payment is pending. Recheck before paying again.',refunded:'Access suspended after refund.',limit:'Export limit reached. Restore the pass to reprint a previous report.',invalid:'Check the catalog, rates and margin. No export used.'})[e.message]||'Could not confirm access. Check the access code and retry without paying again.');
+ }finally{controls.forEach(id=>el(id).disabled=false);busy=false}
+}
+el('restore').onclick=()=>task(async()=>{
+ const a=await call({action:'restore'});
+ if(window.Razorpay)return resume();
+ active(a);
+});
+function resume(){sessionStorage.setItem('eq-resume',el('code').value);location.reload()}
+async function checkout(plan){
+ if(!/^[a-f0-9]{64}$/.test(el('code').value.trim()))throw Error('code');
+ say('Checking order…');
+ if(el('proofCode').value.trim()!==el('code').value)throw Error();
+ sessionStorage.setItem('eq-resume',el('code').value);
+ const o=await call({action:'start',plan});
+ if(o.status==='active')return window.Razorpay?resume():active(o);
+ if(o.status!=='checkout'||!o.key.startsWith('rzp_live_')||o.currency!==offers[plan][0]||o.amount!==offers[plan][1])throw Error();
+ if(!window.Razorpay)await new Promise((resolve,reject)=>{
+  const script=document.createElement('script');script.src='https://checkout.razorpay.com/v1/checkout.js';script.onload=resolve;script.onerror=reject;document.head.append(script);
+ });
+ await new Promise((resolve,reject)=>{
+  let submitted=false;
+  new window.Razorpay({key:o.key,amount:o.amount,currency:o.currency,order_id:o.order,name:'Everqube',description:'Sale Planner Pro · '+(plan.includes('30')?'30':'90')+' days',
+   modal:{ondismiss(){if(!submitted){say('Checkout closed. Keep your code to resume.');resolve()}}},
+   handler(receipt){
+    submitted=true;
+    call({action:'verify',payment:receipt.razorpay_payment_id,signature:receipt.razorpay_signature}).then(a=>{if(a.status!=='active')throw Error();resume()}).then(resolve,reject);
+   }
+  }).open();
+ });
+}
+const offers={'planner-in30-v1':['INR',19900,'short'],'planner-in90-v1':['INR',49900,'long'],'planner-us30-v1':['USD',399,'usd30'],'planner-us90-v1':['USD',900,'usd90']};
+for(const [plan,[,,id]] of Object.entries(offers))el(id).onclick=()=>task(()=>checkout(plan));
+el('export').onclick=()=>task(async()=>{
+ invalidate();const stamp=revision;
+ let prepared;
+ try{prepared=prepareReport()}catch(e){say(e.message+' No credit used.');return}
+ const {input,names}=prepared;
+ const a=await call({action:'export',input});
+ active(a);
+ if(stamp!==revision)return;
+ const table=a.table;
+ for(const row of table.slice(1))row[0]=names[Number(row[0])];
+ const csv=serialize(table);
+ url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));el('save').href=url;
+ const fields=[];
+ for(const row of table.slice(1)){
+  if(row.at(-1)!=='Meets target')continue;
+  const label=document.createElement('label'),input=document.createElement('input');
+  input.maxLength=80;input.placeholder='Public name or leave blank to omit';
+  label.append(row[0]+' · '+row[1]+' '+row[6],input);el('list').append(label);fields.push([input,row[1]+' '+row[6]]);
+ }
+ el('preview').disabled=!fields.length;
+ el('notice').textContent=fields.length?'':'No products meet the target.';
+ el('preview').onclick=()=>{
+  const items=fields.map(([field,price])=>[field.value.trim(),price]).filter(([name])=>name);
+  if(!items.length||new Set(items.map(([n])=>n.toLowerCase())).size!==items.length){el('notice').textContent='Use distinct names for the items to include.';return}
+  el('notice').textContent='';showPriceList(el('shop').value.trim(),items);
+ };
+ el('output').hidden=false;
+});
+el('clear').onclick=()=>{sessionStorage.removeItem('eq-resume');location.reload()};
+el('upload').onchange=async()=>{
+ const file=el('upload').files[0];if(!file)return;
+ invalidate();const version=revision;
+ el('source').value='';
+ if(file.size>1000000)return say('Use a CSV up to 1 MB.');
+ try{const raw=await file.text();if(revision===version)el('source').value=raw}
+ catch{say('Could not read the file. Paste your CSV instead.')}
+};
+call().then(a=>{
+ ready=a.ready===true;
+ if(!ready)return say('Pass service unavailable.');
+ markets=a.markets;
+ const term=new URLSearchParams(location.search).get('days');
+ if(markets.includes('INR')&&['30','90'].includes(term)){const chosen=el(term==='30'?'short':'long');chosen.textContent+=' · Your choice';el('plans').querySelector('h2').textContent='Your '+term+'-day pass · '+(term==='30'?'₹199':'₹499')}
+ el('access').hidden=false;
+ for(const [currency,,id] of Object.values(offers))el(id).hidden=!markets.includes(currency);
+ let code;try{code=sessionStorage.getItem('eq-resume')}catch{}
+ if(code){el('clear').hidden=false;el('code').value=code;return el('restore').click()}
+ el('plans').hidden=!markets.length;say(markets.length?'Choose a pass or restore access.':'Checkout closed. Existing passes can still be restored.');
+}).catch(()=>say('Pass service unavailable.'));
