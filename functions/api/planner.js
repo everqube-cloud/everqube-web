@@ -24,7 +24,7 @@ export async function onRequest({request,env}){
  const approved=plan=>{
   const {currency,amount,days}=quote(plan);
   const setting=env['PLANNER_SELL_'+currency];
-  if(setting!==undefined)return setting==='approved-v1';
+  if(setting!=='approved-v1')return false;
   return release[plan]===currency+'/'+amount+'/'+days;
  };
  const markets=ready?[['INR','planner-in'],['USD','planner-us']].filter(([,prefix])=>[30,90].every(d=>approved(prefix+d+'-v1'))).map(([c])=>c):[];
