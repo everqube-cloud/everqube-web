@@ -36,7 +36,7 @@ export async function handlePlanner({request,env},release={}){
   // Single read-only prelaunch check. Never use this result to authorize an order.
   const stamp=Math.floor(Date.now()/1000),stop=Date.parse('2026-12-21T11:30:00Z')/1000;
   if(ready&&!markets.length&&stamp<stop)try{
-   const key='planner-check-compat-20261221';
+   const key='planner-check-empty-20261221';
    const first=await db.prepare('INSERT INTO pass_limits(bucket,hits,until_time) VALUES(?,1,?) ON CONFLICT DO NOTHING RETURNING hits').bind(key,stop).first();
    if(first){
     let flag=3;
@@ -49,7 +49,14 @@ export async function handlePlanner({request,env},release={}){
       else if([0,1].includes(r.has_more))shape=13;
      }else if(r?.entity==='collection'&&r.items===null&&[0,'0'].includes(r.count)&&r.has_more===false)shape=14;
      else if(r?.entity==='collection'&&Array.isArray(r.items))shape=15;
-     else if(r?.entity==='collection')shape=16;
+     else if(r?.entity==='collection'){
+      if([0,'0'].includes(r.count)&&r.items===null&&!Object.hasOwn(r,'has_more'))shape=19;
+      else if([0,'0'].includes(r.count)&&!Object.hasOwn(r,'items')&&!Object.hasOwn(r,'has_more'))shape=20;
+      else if([0,'0'].includes(r.count)&&r.items===null)shape=21;
+      else if([0,'0'].includes(r.count)&&!Object.hasOwn(r,'items'))shape=22;
+      else if([0,'0'].includes(r.count))shape=23;
+      else shape=16;
+     }
      else if(Array.isArray(r?.items))shape=17;
      else if(r?.error)shape=18;
      return r;
@@ -57,7 +64,7 @@ export async function handlePlanner({request,env},release={}){
     await db.prepare('UPDATE pass_limits SET hits=? WHERE bucket=?').bind(flag,key).run();
    }
    const row=await db.prepare('SELECT hits FROM pass_limits WHERE bucket=?').bind(key).first();
-   return reply(200,{ready:true,markets,preflight:['','pending','passed','unavailable','configuration pending','format','records','denied','request','authentication','route','legacy','string','integer','null-list','count','structure','entity','provider'][row.hits]});
+   return reply(200,{ready:true,markets,preflight:['','pending','passed','unavailable','configuration pending','format','records','denied','request','authentication','route','legacy','string','integer','null-list','count','structure','entity','provider','legacy-null','legacy-missing','nullable','omitted','unsupported'][row.hits]});
   }catch{}
   return reply(200,{ready:!!ready,markets});
  }
