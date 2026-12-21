@@ -54,7 +54,30 @@ class MainActivity:Activity(){
  private val titles=listOf("Home|होम","Favorites|पसंदीदा","Recent|हाल के","Profile|प्रोफ़ाइल")
  private fun ids(key:String)=data.optString(key).split(',').mapNotNull{it.toIntOrNull()}.filter{it in 0..5}
  private fun setIds(k:String,list:List<Int>){data.put(k,list.joinToString(","));save()}
+ private val timeout=ProfileTimeout()
+ private val timer=Handler(Looper.getMainLooper())
+ private val deadline=Runnable{
+  if(timeout.expired(SystemClock.elapsedRealtime()))lock()
+ }
+ private fun scheduleLock(){
+  timer.removeCallbacks(deadline)
+  timer.postDelayed(deadline,300000L)
+ }
+ override fun onUserInteraction(){
+  super.onUserInteraction()
+  if(secret==null)return
+  if(timeout.touch(SystemClock.elapsedRealtime()))scheduleLock() else lock()
+ }
+ override fun onResume(){
+  super.onResume()
+  if(timeout.expired(SystemClock.elapsedRealtime()))lock()
+ }
+ override fun onDestroy(){
+  timer.removeCallbacks(deadline);ticket++;secret=null
+  super.onDestroy()
+ }
  private fun lock(){
+  timer.removeCallbacks(deadline);timeout.stop()
   ticket++;dialog?.dismiss();dialog=null;secret=null;data=JSONObject();show("login")
  }
  override fun onCreate(b:Bundle?){
@@ -149,6 +172,7 @@ class MainActivity:Activity(){
       err.text=tr("Unable to unlock. Check PIN.|पिन जाँचें।");pin.text.clear()
      }else{
       secret=result.first;data=result.second
+      timeout.start(SystemClock.elapsedRealtime());scheduleLock()
       prefs.edit().putString("salt",salt).remove("miss").remove("until").apply()
       save();show("home")
      }
@@ -193,7 +217,7 @@ class MainActivity:Activity(){
   val menu=mapOf("profile" to "Profile|प्रोफ़ाइल","settings" to "Settings|सेटिंग्स","privacy" to "Security & privacy|सुरक्षा और गोपनीयता","about" to "About us|हमारे बारे में")
   for((k,t) in menu)side.put(button(tr(t),chalk){d.dismiss();show(k)})
   side.put(button(tr("Sign out|साइन आउट"),green){d.dismiss();lock()})
-  side.put(label("Everqube  ·  v0.3.3",14))
+  side.put(label("Everqube  ·  v0.3.4",14))
   if(data.optBoolean("shield",true))d.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
   d.setContentView(ScrollView(this).apply{addView(side)});d.show()
   d.window?.apply{setGravity(Gravity.START);setLayout((resources.displayMetrics.widthPixels*.82).toInt(),-1);if(data.optBoolean("shield",true))addFlags(WindowManager.LayoutParams.FLAG_SECURE)}
@@ -240,7 +264,7 @@ class MainActivity:Activity(){
     })
    }
    else->{
-    b.put(label(tr("About us|हमारे बारे में"),26));b.put(label("EVERQUBE  ·  v0.3.3"))
+    b.put(label(tr("About us|हमारे बारे में"),26));b.put(label("EVERQUBE  ·  v0.3.4"))
     b.put(label(tr("Offline pricing, advertising and stock tools for Indian sellers. Results are estimates.|भारतीय विक्रेताओं के लिए कीमत, विज्ञापन और स्टॉक के ऑफ़लाइन टूल। परिणाम अनुमान हैं।")))
     b.put(label("everqubetech@gmail.com").apply{setTextIsSelectable(true)})
    }
