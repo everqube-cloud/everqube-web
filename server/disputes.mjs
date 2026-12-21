@@ -8,6 +8,10 @@ export async function clearance(gateway,from,payment){
  let won=[],skip=0;
  for(let page=0;page<5;page++){
   const r=await gateway('disputes?from='+Math.max(0,from-300)+'&count=100&skip='+skip);
+  // https://razorpay.com/docs/api/disputes/fetch-all/ omits count and items
+  // together for an empty collection. Never infer emptiness mid-pagination.
+  if(page===0&&r?.entity==='collection'&&r.has_more===false&&
+     Object.keys(r).length===2)return {won:[]};
   if(r?.entity!=='collection'||!Array.isArray(r.items)||r.items.length>100||
     ![r.items.length,String(r.items.length)].includes(r.count)||typeof r.has_more!=='boolean')throw Error('collection');
   for(const d of r.items){

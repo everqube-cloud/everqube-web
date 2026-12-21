@@ -22,7 +22,13 @@ const notify=(event='created',alter={},bad=false,vars=env)=>{
  return hook({env:vars,request:new Request(origin+'/api/planner-dispute',{method:'POST',headers:{'X-Razorpay-Signature':sig},body:bad?body+' ':body})});
 };
 const other={id:'disp_B',payment_id:'pay_other',status:'open'};
-for(const bad of [null,{},snapshot([],true),{...snapshot([]),count:1},snapshot([{}]),snapshot([other],true)]){
+const empty={entity:'collection',has_more:false};
+for(const response of [empty,snapshot([])]){
+ assert.deepEqual(await clearance(async()=>response,10,null),{won:[]});
+ assert.deepEqual(await clearance(async()=>response,10,'pay_me'),{won:[]});
+}
+await assert.rejects(clearance(async path=>path.endsWith('skip=0')?snapshot([other],true):empty,10,'pay_me'));
+for(const bad of [null,{},{...empty,has_more:true},{...empty,has_more:'false'},{...empty,items:[]},{...empty,count:0},{...empty,error:{}},{...empty,entity:'unknown'},snapshot([],true),{...snapshot([]),count:1},snapshot([{}]),snapshot([other],true)]){
  await assert.rejects(clearance(async()=>bad,10,'pay_me'));
 }
 assert.deepEqual(await clearance(async path=>path.endsWith('skip=0')?snapshot([other],true):snapshot([{...other,id:'disp_C',payment_id:'pay_me'}]),10,'pay_me'),{hold:'disp_C'});
@@ -31,7 +37,7 @@ globalThis.fetch=async(url,options)=>{
  if(path.startsWith('disputes?')){
   assert.equal(options.method,'GET');
   if(outage)return new Response(null,{status:503});
-  return Response.json(snapshot(disputes));
+  return Response.json(disputes.length?snapshot(disputes):empty);
  }
  if(path==='orders'){order={...JSON.parse(options.body),id:'order_'+(++seq),status:'created'};order.amount_paid=0;order.amount_due=order.amount;payment=null;return Response.json(order)}
  if(path==='orders/'+order.id)return Response.json(order);
@@ -137,8 +143,11 @@ const request={action:'start',code:'9'.repeat(64),plan:'planner-us30-v1'};
 assert.equal((await call(request,origin,releaseEnv)).status,403);
 request.plan='planner-in30-v1';
 assert.equal((await call(request,origin,{...releaseEnv,PLANNER_SELL_INR:'paused'})).status,403);
+const clock=Date.now;Date.now=()=>Date.parse('2026-12-21T18:40:00Z');
+outage=false;disputes=[];const beforeCheck=seq;
 const state=await onRequest({env,request:new Request(origin+'/api/planner')});
-assert.deepEqual(await state.json(),{ready:true,markets:[]});
+assert.deepEqual(await state.json(),{ready:true,markets:[],preflight:'passed'});
+assert.equal(seq,beforeCheck);Date.now=clock;
 assert.match(state.headers.get('cache-control'),/no-store/);
 for(const plan of Object.keys(fixture))assert.equal((await call({...request,plan},origin,env,onRequest)).status,403);
 assert.equal((await call({...request,x:'x'.repeat(100001)})).status,400);

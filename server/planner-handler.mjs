@@ -33,6 +33,19 @@ export async function handlePlanner({request,env},release={}){
    const schema=await db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name IN ('pass_orders','pass_exports','pass_open','pass_limits')").first();
    if(schema.n!==4)throw Error();
   }catch{return reply(200,{ready:false,markets:[]})}
+  // Bounded release check, never used to grant access or start an order.
+  const stamp=Math.floor(Date.now()/1000),end=Date.parse('2026-12-21T19:10:00Z')/1000;
+  if(ready&&!markets.length&&stamp<end)try{
+   const key='planner-check-v2-empty';
+   const first=await db.prepare('INSERT INTO pass_limits(bucket,hits,until_time) VALUES(?,1,?) ON CONFLICT DO NOTHING RETURNING hits').bind(key,end).first();
+   if(first){
+    let result=3;
+    try{await clearance(gateway,stamp,null);result=2}catch{}
+    await db.prepare('UPDATE pass_limits SET hits=? WHERE bucket=?').bind(result,key).run();
+   }
+   const row=await db.prepare('SELECT hits FROM pass_limits WHERE bucket=?').bind(key).first();
+   return reply(200,{ready:true,markets,preflight:['','pending','passed','unavailable'][row.hits]});
+  }catch{}
   return reply(200,{ready:!!ready,markets});
  }
  if(!ready||request.method!=='POST'||request.headers.get('origin')!==origin||request.headers.get('content-type')!=='application/json')return reply(403);
