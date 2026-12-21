@@ -33,27 +33,6 @@ export async function handlePlanner({request,env},release={}){
    const schema=await db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name IN ('pass_orders','pass_exports','pass_open','pass_limits')").first();
    if(schema.n!==4)throw Error();
   }catch{return reply(200,{ready:false,markets:[]})}
-  // Single read-only prelaunch check. Never use this result to authorize an order.
-  const stamp=Math.floor(Date.now()/1000),stop=Date.parse('2026-12-21T11:30:00Z')/1000;
-  if(ready&&!markets.length&&stamp<stop)try{
-   const key='planner-final-shape-20261221';
-   const first=await db.prepare('INSERT INTO pass_limits(bucket,hits,until_time) VALUES(?,1,?) ON CONFLICT DO NOTHING RETURNING hits').bind(key,stop).first();
-   if(first){
-    let flag=3;
-    let shape=0;
-    try{await clearance(async path=>{
-     const r=await gateway(path);
-     // Types only, never provider values.
-     const kinds=['undefined','object','boolean','number','string','array','null'];
-     const type=x=>kinds.indexOf(x===null?'null':Array.isArray(x)?'array':typeof x);
-     shape=1000+100*type(r?.items)+10*type(r?.count)+type(r?.has_more);
-     return r;
-    },stamp,null);flag=configured(env)?2:4}catch(e){flag=shape||({'collection':5,'item':6,'pagination':6,'incomplete':6,'denied':7,'request':8,'auth':9,'missing':10})[e.message]||3}
-    await db.prepare('UPDATE pass_limits SET hits=? WHERE bucket=?').bind(flag,key).run();
-   }
-   const row=await db.prepare('SELECT hits FROM pass_limits WHERE bucket=?').bind(key).first();
-   return reply(200,{ready:true,markets,preflight:row.hits>=1000?String(row.hits).slice(1).split("").map(x=>["missing","object","boolean","number","string","array","null"][x]):['','pending','passed','unavailable','configuration pending','format','records','denied','request','authentication','route','legacy','string','integer','null-list','count','structure','entity','provider','legacy-null','legacy-missing','nullable','omitted','unsupported'][row.hits]});
-  }catch{}
   return reply(200,{ready:!!ready,markets});
  }
  if(!ready||request.method!=='POST'||request.headers.get('origin')!==origin||request.headers.get('content-type')!=='application/json')return reply(403);
@@ -68,7 +47,7 @@ export async function handlePlanner({request,env},release={}){
  const now=Math.floor(Date.now()/1000);
  async function gateway(path,body){
   const r=await fetch('https://api.razorpay.com/v1/'+path,{method:body?'POST':'GET',headers:{authorization:'Basic '+btoa(id+':'+secret),'Content-Type':'application/json'},signal:AbortSignal.timeout(12000),redirect:'manual',body:body?JSON.stringify(body):undefined});
-  if(!r.ok)throw Error(({400:'request',401:'auth',403:'denied',404:'missing'})[r.status]||'gateway');
+  if(!r.ok)throw Error('gateway');
   return r.json();
  }
  try{
