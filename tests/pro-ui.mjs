@@ -39,6 +39,9 @@ for(const currency of ['USD','INR'])for(const days of [30,90]){
   return els;
  };
  let ui=await load();
+ assert.equal(ui.billing.textContent,usd?'International · US$3.99 for 30 days or US$9 for 90 days':'India · ₹199 for 30 days or ₹499 for 90 days');
+ assert.equal(ui.short.hidden,usd);assert.equal(ui.long.hidden,usd);
+ assert.equal(ui.usd30.hidden,!usd);assert.equal(ui.usd90.hidden,!usd);
  assert.equal(ui.usd30.hidden,!usd);assert.equal(ui.short.hidden,usd);
  ui.new.onclick();
  const code=(await download.text()).trim();

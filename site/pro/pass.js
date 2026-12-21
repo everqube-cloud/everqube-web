@@ -168,7 +168,9 @@ el('upload').onchange=async()=>{
 call().then(a=>{
  ready=a.ready===true;
  if(!ready)return say('Pass service unavailable.');
+ if(!Array.isArray(a.markets)||a.markets.some(c=>c!=='USD'&&c!=='INR'))throw Error();
  markets=a.markets;
+ el('billing').textContent=markets.map(c=>c==='INR'?'India · ₹199 for 30 days or ₹499 for 90 days':'International · US$3.99 for 30 days or US$9 for 90 days').join(' / ');
  const term=new URLSearchParams(location.search).get('days');
  if(markets.includes('INR')&&['30','90'].includes(term)){const chosen=el(term==='30'?'short':'long');chosen.textContent+=' · Your choice';el('plans').querySelector('h2').textContent='Your '+term+'-day pass · '+(term==='30'?'₹199':'₹499')}
  el('access').hidden=false;
