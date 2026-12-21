@@ -4,17 +4,36 @@ import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
 import {onRequest} from '../functions/api/planner.js';
 import {handlePlanner} from '../server/planner-handler.mjs';
+import {onRequest as hook} from '../functions/api/planner-dispute.js';
+import {clearance} from '../server/disputes.mjs';
 const fixture={'planner-in30-v1':'INR/19900/30','planner-in90-v1':'INR/49900/90','planner-us30-v1':'USD/399/30','planner-us90-v1':'USD/900/90'};
 const sql=new DatabaseSync(':memory:');
 sql.exec(readFileSync('server/pass-ledger.sql','utf8'));
-const db={prepare:q=>({first:()=>sql.prepare(q).get(),bind:(...a)=>({first:()=>sql.prepare(q).get(...a),run:()=>({meta:sql.prepare(q).run(...a)}),all:()=>sql.prepare(q).all(...a)})}),
+const db={prepare:q=>({run:()=>sql.prepare(q).run(),first:()=>sql.prepare(q).get(),bind:(...a)=>({first:()=>sql.prepare(q).get(...a),run:()=>({meta:sql.prepare(q).run(...a)}),all:()=>sql.prepare(q).all(...a)})}),
  batch:([a,b])=>{sql.exec('BEGIN');try{a.run();return [{},{results:b.all()}]}finally{sql.exec('COMMIT')}}};
-const env={PLANNER_SELL_INR:'approved-v1',PLANNER_SELL_USD:'approved-v1',RAZORPAY_LIVE_KEY_ID:'rzp_live_mock',RAZORPAY_LIVE_KEY_SECRET:'only-for-local-fixtures',PLANNER_DB:db};
+const env={PLANNER_DISPUTES_VERIFIED:'yes',PLANNER_DISPUTE_SECRET:'fixture-only-secret-for-unit-tests-000',PLANNER_SELL_INR:'approved-v1',PLANNER_SELL_USD:'approved-v1',RAZORPAY_LIVE_KEY_ID:'rzp_live_mock',RAZORPAY_LIVE_KEY_SECRET:'only-for-local-fixtures',PLANNER_DB:db};
 const origin='https://everqube.com';
 let order,payment,seq=0;
+let disputes=[],outage=false;
+const snapshot=(items,more=false)=>({entity:'collection',count:String(items.length),items,has_more:more});
+const notify=(event='created',alter={},bad=false,vars=env)=>{
+ const body=JSON.stringify({entity:'event',event:'payment.dispute.'+event,payload:{payment:{entity:payment},dispute:{entity:{id:'disp_A',payment_id:payment.id,...alter}}}});
+ const sig=createHmac('sha256',env.PLANNER_DISPUTE_SECRET).update(body).digest('hex');
+ return hook({env:vars,request:new Request(origin+'/api/planner-dispute',{method:'POST',headers:{'X-Razorpay-Signature':sig},body:bad?body+' ':body})});
+};
+const other={id:'disp_B',payment_id:'pay_other',status:'open'};
+for(const bad of [null,{},snapshot([],true),{...snapshot([]),count:1},snapshot([{}]),snapshot([other],true)]){
+ await assert.rejects(clearance(async()=>bad,10,'pay_me'));
+}
+assert.deepEqual(await clearance(async path=>path.endsWith('skip=0')?snapshot([other],true):snapshot([{...other,id:'disp_C',payment_id:'pay_me'}]),10,'pay_me'),{hold:'disp_C'});
 globalThis.fetch=async(url,options)=>{
  const path=url.split('/v1/')[1];
- if(path==='orders'){order={...JSON.parse(options.body),id:'order_'+(++seq),status:'created'};payment=null;return Response.json(order)}
+ if(path.startsWith('disputes?')){
+  assert.equal(options.method,'GET');
+  if(outage)return new Response(null,{status:503});
+  return Response.json(snapshot(disputes));
+ }
+ if(path==='orders'){order={...JSON.parse(options.body),id:'order_'+(++seq),status:'created'};order.amount_paid=0;order.amount_due=order.amount;payment=null;return Response.json(order)}
  if(path==='orders/'+order.id)return Response.json(order);
  if(path==='orders/'+order.id+'/payments')return Response.json({items:payment?[payment]:[]});
  if(path==='payments/'+payment.id)return Response.json(payment);
@@ -29,12 +48,16 @@ for(const currency of ['INR','USD'])for(const term of [30,90]){
  const code=(currency==='USD'?(term===30?'c':'d'):(term===30?'a':'b')).repeat(64),plan='planner-'+(currency==='USD'?'us':'in')+term+'-v1';
  const request={code,plan,action:'start'};
  assert.equal((await call(request,origin,{...env,['PLANNER_SELL_'+currency]:'paused'})).status,403);
+ assert.equal((await call(request,origin,{...env,PLANNER_DISPUTES_VERIFIED:''})).status,403);
+ const previous=seq;
+ outage=true;assert.equal((await call(request)).status,503);outage=false;
+ assert.equal(seq,previous);
  const start=await (await call(request)).json();
  assert.equal(start.currency,currency);assert.equal(start.amount,currency==='INR'?(term===30?19900:49900):(term===30?399:900));
  assert.equal((await (await call(request)).json()).order,start.order);
  const restore={action:'restore',code};
  assert.equal((await call(restore)).status,409);
- payment={order_id:order.id,id:'pay_'+currency+term,currency,amount:start.amount,status:'captured',captured:true,amount_refunded:0};
+ payment={created_at:Math.floor(Date.now()/1000),order_id:order.id,id:'pay_'+currency+term,currency,amount:start.amount,status:'captured',captured:true,amount_refunded:0};
  order.status='paid';order.amount_paid=order.amount;order.amount_due=0;
  const verify={code,action:'verify',payment:payment.id,signature:'a'.repeat(64)};
  assert.equal((await call(verify)).status,403);
@@ -48,6 +71,9 @@ for(const currency of ['INR','USD'])for(const term of [30,90]){
  assert.equal((await call(verify)).status,409);order.notes.product=plan;
  payment.currency=currency==='USD'?'INR':'USD';assert.equal((await call(restore)).status,409);payment.currency=currency;
  payment.amount++;assert.equal((await call(restore)).status,409);payment.amount--;
+ disputes=[{id:'disp_A',payment_id:payment.id,status:'open'}];
+ assert.equal((await call(restore)).status,409);
+ disputes[0].status='won';
  const active=await (await call(term===30?verify:restore)).json();
  assert.equal(active.days,term);
  assert.deepEqual(await (await call(verify)).json(),active);
@@ -61,6 +87,31 @@ for(const currency of ['INR','USD'])for(const term of [30,90]){
  for(let i=0;i<2;i++)assert.equal((await (await call(exp)).json()).remaining,term-1);
  assert.equal((await call(restore,origin,{...env,PLANNER_SELL_USD:'',PLANNER_SELL_INR:''})).status,200);
  assert.equal((await call(restore,origin,env,onRequest)).status,200);
+ outage=true;
+ const staged={...env,PLANNER_DISPUTES_VERIFIED:''};
+ assert.equal((await call(restore,origin,staged,onRequest)).status,503);
+ delete order.notes.disputeCheck;
+ assert.equal((await call(restore,origin,staged,onRequest)).status,200);
+ order.notes.disputeCheck='v1';outage=false;
+ const before=await (await call(restore)).json();
+ assert.equal((await notify('created',{},true)).status,403);
+ assert.equal((await notify('created',{payment_id:'pay_other'})).status,400);
+ assert.equal((await notify('created',{},false,{...env,PLANNER_DISPUTE_SECRET:''})).status,503);
+ assert.equal((await call(restore)).status,200);
+ outage=true;assert.equal((await call(exp)).status,503);outage=false;
+ for(const kind of ['created','created','under_review','action_required','lost','closed','won']){
+  assert.equal((await notify(kind)).status,204);
+ }
+ disputes=[];assert.equal((await call(exp)).status,409);
+ disputes=[other,{id:'disp_A',payment_id:payment.id,status:'won'},{id:'disp_C',payment_id:payment.id,status:'lost'}];
+ assert.equal((await call(exp)).status,409);
+ disputes.pop();
+ assert.equal((await call(restore)).status,409);
+ disputes.push({id:'disp_C',payment_id:payment.id,status:'won'});
+ assert.deepEqual(await (await call(restore)).json(),before);
+ assert.equal((await notify('created')).status,204);
+ assert.deepEqual(await (await call(restore)).json(),before);
+ disputes=[];
  if(term===90){
   payment.amount_refunded=1;
   assert.equal((await call(exp)).status,403);
@@ -69,10 +120,11 @@ for(const currency of ['INR','USD'])for(const term of [30,90]){
  }
  payment.amount_refunded=payment.amount;
  assert.equal((await call(exp)).status,403);
+ assert.equal((await notify()).status,204);
  assert.equal((await call(restore)).status,404);
 }
 assert.equal((await call({action:'start',code:'e'.repeat(64),plan:'invalid'})).status,400);
-for(let i=0;i<3;i++)await call({action:'start',code:'e'.repeat(64),plan:'invalid'});
+await call({action:'start',code:'e'.repeat(64),plan:'invalid'});
 assert.equal((await call({action:'start',code:'e'.repeat(64),plan:'invalid'})).status,429);
 assert(readFileSync('server/pro-report.mjs','utf8').startsWith(readFileSync('site/sale-planner/engine.js','utf8')));
 const releaseEnv={...env};delete releaseEnv.PLANNER_SELL_USD;delete releaseEnv.PLANNER_SELL_INR;

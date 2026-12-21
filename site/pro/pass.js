@@ -40,7 +40,7 @@ el('proofCode').oninput=()=>{
  const match=el('proofCode').value.trim()===el('code').value&&el('code').value.length===64;
  el('offers').hidden=!match;say(match?'Recovery code confirmed. Choose your pass.':'Paste all 64 characters from the saved file.');
 };
-el('code').oninput=()=>{sessionStorage.removeItem('eq-resume');reset();el('offers').hidden=true;el('proof').hidden=true};
+el('code').oninput=()=>{sessionStorage.removeItem('eq-resume');el('proofCode').value=el('proofFile').value='';reset();el('offers').hidden=true;el('proof').hidden=true};
 for(const id of ['unit','source','rate','discount','margin'])el(id).oninput=invalidate;
 el('fields').onsubmit=e=>e.preventDefault();
 async function call(data,code=el('code').value.trim()){
@@ -49,7 +49,17 @@ async function call(data,code=el('code').value.trim()){
  if(!r.ok)throw Error(a.status||'check');
  return a;
 }
+let touched=Date.now();
+function checkSession(event){
+ if(busy||el('work').hidden)return;
+ if(Date.now()-touched>=300000){
+  wipe();say('Session locked after five minutes. Restore with your saved code.');
+ }else if(event) touched=Date.now();
+}
+for(const kind of ['pointerdown','keydown','input','wheel'])window.addEventListener(kind,checkSession,true);
+setInterval(checkSession,10000);
 function active(a){
+ touched=Date.now();
  if(a.status!=='active')throw Error('check');
  el('plans').hidden=true;el('work').hidden=false;el('offers').hidden=true;el('proof').hidden=true;
  el('proofCode').value='';
@@ -62,7 +72,7 @@ async function task(fn){
  const controls=['proofFile','proofCode','new','code','restore','short','long','usd30','usd90','export','upload','clear','source','rate','margin','discount','unit'];
  controls.forEach(id=>el(id).disabled=true);
  try{await fn()}catch(e){
-  if(e.message!=='invalid'&&e.message!=='limit')reset();say(({different:'An order already exists for another plan. Restore the original order.',limited:'Too many requests. Please wait ten minutes.',closed:'Checkout is closed.',pending:'Payment is pending. Recheck before paying again.',refunded:'Access suspended after refund.',limit:'Export limit reached. Restore the pass to reprint a previous report.',invalid:'Check the catalog, rates and margin. No export used.'})[e.message]||'Could not confirm access. Check the access code and retry without paying again.');
+  if(e.message!=='invalid'&&e.message!=='limit')reset();say(({review:'This payment is under review. Keep your access code private and contact support. Do not pay again.',unavailable:'Payment verification is temporarily unavailable. Retry with your saved code. Do not pay again.',different:'An order already exists for another plan. Restore the original order.',limited:'Too many requests. Please wait ten minutes.',closed:'Checkout is closed.',pending:'Payment is pending. Recheck before paying again.',refunded:'Access suspended after refund.',limit:'Export limit reached. Restore the pass to reprint a previous report.',invalid:'Check the catalog, rates and margin. No export used.'})[e.message]||'Could not confirm access. Check the access code and retry without paying again.');
  }finally{controls.forEach(id=>el(id).disabled=false);busy=false}
 }
 el('restore').onclick=()=>task(async()=>{
@@ -79,7 +89,7 @@ async function checkout(plan){
  const pass=el('code').value;
  const o=await call({action:'start',plan});
  if(o.status==='active')return window.Razorpay?resume():active(o);
- if(o.status!=='checkout'||!o.key.startsWith('rzp_live_')||o.currency!==offers[plan][0]||o.amount!==offers[plan][1])throw Error();
+ if(o.status!=='checkout'||typeof o.order!=='string'||!/^order_[A-Za-z0-9]+$/.test(o.order)||!o.key.startsWith('rzp_live_')||o.currency!==offers[plan][0]||o.amount!==offers[plan][1])throw Error();
  // Keep the recovery file and code out of the checkout DOM.
  el('code').value=el('proofCode').value=el('proofFile').value='';
  el('proof').hidden=el('offers').hidden=true;
@@ -91,7 +101,9 @@ async function checkout(plan){
   new window.Razorpay({key:o.key,amount:o.amount,currency:o.currency,order_id:o.order,name:'Everqube',description:'Sale Planner Pro · '+(plan.includes('30')?'30':'90')+' days',
    modal:{ondismiss(){if(!submitted){say('Checkout closed. Keep your code to resume.');resolve()}}},
    handler(receipt){
+    if(submitted)return;
     submitted=true;
+    if(receipt?.razorpay_order_id!==o.order){reject(Error('check'));return}
     call({action:'verify',payment:receipt.razorpay_payment_id,signature:receipt.razorpay_signature},pass).then(a=>{if(a.status!=='active')throw Error();resume(pass)}).then(resolve,reject);
    }
   }).open();
@@ -129,7 +141,7 @@ el('export').onclick=()=>task(async()=>{
 });
 function wipe(){
  invalidate();
- for(const id of ['code','proofCode','proofFile','source','upload'])el(id).value='';
+ for(const id of ['code','proofCode','proofFile','source','upload','shop'])el(id).value='';
  el('work').hidden=el('proof').hidden=el('offers').hidden=true;
 }
 window.addEventListener('pagehide',wipe);
