@@ -5,7 +5,7 @@
 <meta name="description" content="Test a shop discount against materials, fees and hourly pay. Find the maximum discount for each product with a free three-product check.">
 <link rel="canonical" href="https://everqube.com/sale-planner/"><link rel="icon" href="/cube.svg">
 <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="./planner.css">
-<script defer src="./engine.js"></script><script defer src="./compare.js"></script><script defer src="./planner.js?v=compare1"></script><script defer src="/signals/count.js"></script></head><body><header><nav class="wrap"><a class="brand" href="/"><img src="/cube.svg" alt="" width="35" height="38">EVERQUBE</a><a href="/#tools">Calculators</a><a href="/seller-ai/">Seller AI</a><a href="/pricing/">Pricing</a><a href="/about/">About us</a><a href="/contact/">Contact us</a><a class="cta" href="/app/">Dashboard</a></nav></header>
+<script defer src="./engine.js"></script><script defer src="./compare.js"></script><script defer src="./planner.js?v=interest1"></script><script defer src="/signals/count.js"></script></head><body><header><nav class="wrap"><a class="brand" href="/"><img src="/cube.svg" alt="" width="35" height="38">EVERQUBE</a><a href="/#tools">Calculators</a><a href="/seller-ai/">Seller AI</a><a href="/pricing/">Pricing</a><a href="/about/">About us</a><a href="/contact/">Contact us</a><a class="cta" href="/app/">Dashboard</a></nav></header>
 
 <main class="wrap"><div class="intro"><div class="kicker">Sale Planner &nbsp; / &nbsp; Product pricing</div>
 <h1>How much can you take off?</h1>
@@ -30,6 +30,10 @@ Art print,20,6,10,5,50</textarea>
 <section><div class="line"><h2><span id="scope">Promotion decisions</span></h2><button id="print" class="secondary">Print private report</button></div>
 <p id="tip"></p><div class="scroll" tabindex="0"><table><thead><tr><th>Product</th><th>Sale price</th><th>Min. price</th><th>Max. off</th><th>Units</th><th>Contribution</th><th>Decision</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p><small>Contribution includes labor and is shown for all expected units. A dash under Max. off means the current price already misses the target. A dash under Min. price means no positive price meets the target at this fee and cost. A zero sale price is invalid.</small></p></section>
+<section class="screen" id="proInvite" hidden><div class="kicker">Sale Planner Pro · Purchases paused</div>
+<h2 id="proHeadline">Need the full CSV?</h2>
+<p id="proPrice"></p><p><a class="cta" id="proNotify" href="/contact/?topic=sale">Request a launch email</a></p>
+<small>Send the draft on the next page to request an email. No payment or reservation. Your product data stays here. <a href="/pricing/">See both regions and all passes</a></small></section>
 <section id="public" class="screen"><div class="kicker">Customer price list</div><h2>Share only products that meet your target</h2><p id="eligible"></p><div id="names"></div><div id="options"><label>Shop name<input id="shop" maxlength="70" placeholder="Your shop"></label><button type="button" id="preview">Preview customer prices ↗</button><p><small>Only the shop name, public product names and sale prices appear in the new tab. Review before printing or saving as PDF.</small></p></div><p role="alert" id="notice"></p></section></div>
 <div class="band slim"><div><div class="kicker">Sale Planner Pro · New purchases paused</div>
 <h2>Need decisions for every product?</h2>

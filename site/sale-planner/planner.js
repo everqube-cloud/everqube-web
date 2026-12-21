@@ -12,6 +12,16 @@ function render(){
  el('loss').textContent=fmt(lost);el('total').textContent=fmt(a.reduce((t,r)=>t+r.net,0n));el('count').textContent=good+' / '+a.length;
  el('tip').textContent=good===a.length?'All items meet the target under these assumptions.':'Review '+(a.length-good)+(a.length-good===1?' item':' items')+' before applying a blanket discount. Reprice products that miss the target even at full price.';
  const sample=el('source').value.trim()===el('source').defaultValue.trim();
+ const invite=el('proInvite');
+ if(invite){
+  invite.hidden=sample||a.length<=3;
+  if(!invite.hidden){
+   const india=u==='INR';
+   el('proHeadline').textContent='Need decisions for all '+a.length+' products in one CSV?';
+   el('proPrice').textContent='The free preview shows the first 3 decisions. Planned price for 30 exports over 30 days is '+(india?'₹199 in India':'US$3.99 internationally')+'. No automatic renewal.';
+   el('proNotify').href=india?'/contact/?topic=india':'/contact/?topic=sale';
+  }
+ }
  if(typeof compareCampaign==='function')compareCampaign(a,sample,money,fmt);
  el('scope').textContent=sample?'Example · '+a.length+' products':a.length>3?'Free preview · 3 of '+a.length+' products':'Your products';
  for(const r of sample?a:a.slice(0,3)){const tr=document.createElement('tr');if(r.status!=='Meets target')tr.className='warn';

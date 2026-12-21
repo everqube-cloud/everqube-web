@@ -27,4 +27,23 @@ for(const [market,currency] of [['ca','CAD'],['uk','GBP'],['us','USD'],['unknown
  vm.runInNewContext(read('sale-planner/engine.js')+'\n'+read('sale-planner/planner.js'),{document,TextEncoder,URLSearchParams,location:{search:'?market='+market}});
  assert.equal(els.unit.value,currency);
  assert(els.title.textContent.startsWith(currency));
+ els.report.focus=()=>{};
+
+ assert(els.proInvite.hidden);
+ els.source.value=data.source.replace('Soy candle','Private SKU');
+ for(const unit of ['USD','INR','GBP','ZAR','CAD','EUR']){
+  els.unit.value=unit;
+  els.run.onclick();
+  assert(!els.report.hidden && !els.proInvite.hidden);
+  assert.equal(els.proNotify.href,'/contact/?topic='+(unit==='INR'?'india':'sale'));
+  assert(els.proPrice.textContent.includes(unit==='INR'?'₹199':'US$3.99'));
+  assert(els.proHeadline.textContent.includes('5 products'));
+ }
+ els.source.value=els.source.value.trim().split('\n').slice(0,4).join('\n');
+ els.run.onclick();
+ assert(els.proInvite.hidden && !els.report.hidden);
+ els.source.value='invalid';
+ els.run.onclick();
+ assert(els.report.hidden);
 }
+console.log('Regional requests, privacy, free previews and invalidation passed');
