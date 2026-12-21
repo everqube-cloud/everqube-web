@@ -1,7 +1,7 @@
 import {clearance,configured,hold} from './disputes.mjs';
 import {render} from './pro-report.mjs';
 import {quote,activate,suspend,exportAllowed,closeExpired} from './passes.mjs';
-const origin='https://everqube.com';
+const origin='https://preprod.everqube-web.pages.dev';
 const enc=new TextEncoder();
 const reply=(status,data={})=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex'}});
 async function parse(request){
@@ -18,12 +18,12 @@ async function digest(value){
  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(value))),x=>x.toString(16).padStart(2,'0')).join('');
 }
 export async function handlePlanner({request,env},release={}){
- const id=env.RAZORPAY_LIVE_KEY_ID,secret=env.RAZORPAY_LIVE_KEY_SECRET,db=env.PLANNER_DB;
+ const id=env.PREPROD_RAZORPAY_TEST_KEY_ID,secret=env.PREPROD_RAZORPAY_TEST_KEY_SECRET,db=env.PREPROD_PLANNER_DB;
  if(new URL(request.url).origin!==origin)return reply(404);
- const ready=!!db&&/^rzp_live_[A-Za-z0-9]+$/.test(id)&&secret?.length>=12;
+ const ready=!!db&&/^rzp_test_[A-Za-z0-9]+$/.test(id)&&secret?.length>=12;
  const approved=plan=>{
   const {currency,amount,days}=quote(plan);
-  const setting=env['PLANNER_SELL_'+currency];
+  const setting=env['PREPROD_PLANNER_SELL_'+currency];
   // The release manifest authorizes exact prices. Retain operator stop switches.
   if(!configured(env)||(setting!==undefined&&setting!=='approved-v1'))return false;
   return release[plan]===currency+'/'+amount+'/'+days;
@@ -31,7 +31,7 @@ export async function handlePlanner({request,env},release={}){
  const markets=ready?[['INR','planner-in'],['USD','planner-us']].filter(([,prefix])=>[30,90].every(d=>approved(prefix+d+'-v1'))).map(([c])=>c):[];
  if(request.method==='GET'){
   if(ready)try{
-   const schema=await db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name IN ('pass_orders','pass_exports','pass_open','pass_limits')").first();
+   const schema=await db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name IN ('qa_pass_orders','qa_pass_exports','qa_pass_open','qa_pass_limits')").first();
    if(schema.n!==4)throw Error();
   }catch{return reply(200,{ready:false,markets:[]})}
   return reply(200,{ready:!!ready,markets});
@@ -44,7 +44,7 @@ export async function handlePlanner({request,env},release={}){
  if(Object.keys(b).some(k=>!['code','action',...keys].includes(k)))return reply(400);
  if(b.action==='export'&&(!b.input||typeof b.input!=='object'||Array.isArray(b.input)||
    Object.keys(b.input).some(k=>!['rows','unit','rate','margin','discount'].includes(k))))return reply(400,{status:'invalid'});
- const account=await digest('planner-v1:'+b.code);
+ const account=await digest('sandbox-v1:'+b.code);
  const now=Math.floor(Date.now()/1000);
  async function gateway(path,body){
   const r=await fetch('https://api.razorpay.com/v1/'+path,{method:body?'POST':'GET',headers:{authorization:'Basic '+btoa(id+':'+secret),'Content-Type':'application/json'},signal:AbortSignal.timeout(12000),redirect:'manual',body:body?JSON.stringify(body):undefined});
@@ -56,11 +56,11 @@ export async function handlePlanner({request,env},release={}){
   const slot=Math.floor(now/600);
   const bucket=await digest('planner-limit:'+slot+':'+ip+':'+(b.action==='start'?'buy':'read'));
   const cap=b.action==='start'?6:120;
-  const hit=await db.prepare('INSERT INTO pass_limits(bucket,hits,until_time) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET hits=hits+1 WHERE hits<? RETURNING hits').bind(bucket,(slot+1)*600,cap).first();
+  const hit=await db.prepare('INSERT INTO qa_pass_limits(bucket,hits,until_time) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET hits=hits+1 WHERE hits<? RETURNING hits').bind(bucket,(slot+1)*600,cap).first();
   if(!hit)return reply(429,{status:'limited'});
-  if(hit.hits===1)await db.prepare('DELETE FROM pass_limits WHERE until_time<=?').bind(now).run();
+  if(hit.hits===1)await db.prepare('DELETE FROM qa_pass_limits WHERE until_time<=?').bind(now).run();
   await closeExpired(db,account,now);
-  const current=()=>db.prepare("SELECT order_id AS id,account,plan,state,payment,started FROM pass_orders WHERE account=? AND state IN ('pending','active','review')").bind(account).first();
+  const current=()=>db.prepare("SELECT order_id AS id,account,plan,state,payment,started FROM qa_pass_orders WHERE account=? AND state IN ('pending','active','review')").bind(account).first();
   let order=await current(),preflight=false;
   if(order?.state==='review'&&!order.payment)return reply(409,{status:'review'});
   if(!order){
@@ -72,7 +72,7 @@ export async function handlePlanner({request,env},release={}){
    const receipt=crypto.randomUUID();
    const o=await gateway('orders',{amount,currency,receipt,notes:{product:b.plan,disputeCheck:'v1'}});
    if(o.receipt!==receipt||o.notes?.product!==b.plan||o.notes?.disputeCheck!=='v1'||typeof o.id!=='string'||!/^order_[a-zA-Z0-9]+$/.test(o.id)||o.amount!==amount||o.currency!==currency||o.status!=='created')return reply(502);
-   await db.prepare("INSERT INTO pass_orders(order_id,account,plan) VALUES(?,?,?) ON CONFLICT DO NOTHING").bind(o.id,account,b.plan).run();
+   await db.prepare("INSERT INTO qa_pass_orders(order_id,account,plan) VALUES(?,?,?) ON CONFLICT DO NOTHING").bind(o.id,account,b.plan).run();
    order=await current();
    if(!order)return reply(409);
   }
@@ -121,7 +121,7 @@ export async function handlePlanner({request,env},release={}){
   if(order.state==='review'){
    if(!decision.won.length)return reply(409,{status:'review'});
    // Never reset a pass clock or credit ledger after a dispute.
-   await db.prepare("UPDATE pass_orders SET state='active',started=COALESCE(started,?) WHERE order_id=? AND state='review' AND payment=? AND EXISTS (SELECT 1 FROM planner_holds WHERE payment=?) AND NOT EXISTS (SELECT 1 FROM planner_holds WHERE payment=? AND dispute NOT IN (SELECT value FROM json_each(?)))").bind(checked,order.id,payment,payment,payment,JSON.stringify(decision.won)).run();
+   await db.prepare("UPDATE qa_pass_orders SET state='active',started=COALESCE(started,?) WHERE order_id=? AND state='review' AND payment=? AND EXISTS (SELECT 1 FROM qa_planner_holds WHERE payment=?) AND NOT EXISTS (SELECT 1 FROM qa_planner_holds WHERE payment=? AND dispute NOT IN (SELECT value FROM json_each(?)))").bind(checked,order.id,payment,payment,payment,JSON.stringify(decision.won)).run();
   }else if(order.state==='pending')await activate(db,order,p,checked);
   await closeExpired(db,account,checked);
   const active=await current();
@@ -133,7 +133,7 @@ export async function handlePlanner({request,env},release={}){
    const content=await digest(account+JSON.stringify([b.input.unit,b.input.rate,b.input.discount,b.input.margin,b.input.rows]));
    if(!await exportAllowed(db,active,content,Math.floor(Date.now()/1000)))return reply(409,{status:'limit'});
   }
-  const used=await db.prepare('SELECT count(*) AS n FROM pass_exports WHERE order_id=?').bind(order.id).first();
+  const used=await db.prepare('SELECT count(*) AS n FROM qa_pass_exports WHERE order_id=?').bind(order.id).first();
   return reply(200,{status:'active',table,currency,days,remaining:limit-used.n,expires:active.started+days*86400});
  }catch{return reply(503,{status:'unavailable'})}
 }

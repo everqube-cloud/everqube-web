@@ -19,7 +19,7 @@ el('new').onclick=()=>{
  if(el('code').value&&!confirm('This replaces the current code in this tab. Make sure you have saved the previous one.'))return;
  fresh();
  const link=document.createElement('a');
- link.href=URL.createObjectURL(new Blob([el('code').value+'\n'],{type:'text/plain'}));link.download='everqube-pass-'+Date.now()+'.txt';link.click();
+ link.href=URL.createObjectURL(new Blob([el('code').value+'\n'],{type:'text/plain'}));link.download='sandbox-only-'+Date.now()+'.txt';link.click();
  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
  el('offers').hidden=true;
  el('proof').hidden=false;el('proofFile').value='';el('proofCode').value='';
@@ -96,7 +96,7 @@ async function checkout(plan){
  const pass=el('code').value,session=generation;
  const o=await call({action:'start',plan});
  if(o.status==='active')return window.Razorpay?resume():active(o);
- if(o.status!=='checkout'||typeof o.order!=='string'||!/^order_[A-Za-z0-9]+$/.test(o.order)||!o.key.startsWith('rzp_live_')||o.currency!==offers[plan][0]||o.amount!==offers[plan][1])throw Error();
+ if(o.status!=='checkout'||typeof o.order!=='string'||!/^order_[A-Za-z0-9]+$/.test(o.order)||!o.key.startsWith('rzp_test_')||o.currency!==offers[plan][0]||o.amount!==offers[plan][1])throw Error();
  // Keep the recovery file and code out of the checkout DOM.
  el('code').value=el('proofCode').value=el('proofFile').value='';
  el('proof').hidden=el('offers').hidden=true;
@@ -105,7 +105,7 @@ async function checkout(plan){
  });
  await new Promise((resolve,reject)=>{
   let submitted=false;
-  new window.Razorpay({key:o.key,amount:o.amount,currency:o.currency,order_id:o.order,name:'Everqube',description:'Sale Planner Pro · '+(plan.includes('30')?'30':'90')+' days',
+  new window.Razorpay({key:o.key,amount:o.amount,currency:o.currency,order_id:o.order,name:'Everqube TEST',description:'Sale Planner Pro · '+(plan.includes('30')?'30':'90')+' days',
    modal:{ondismiss(){if(!submitted){submitted=true;say('Checkout closed. Keep your code to resume.');resolve()}}},
    handler(receipt){
     if(submitted||generation!==session)return;
@@ -167,7 +167,7 @@ el('upload').onchange=async()=>{
 };
 call().then(a=>{
  ready=a.ready===true;
- if(!ready)return say('Pass service unavailable.');
+ if(!ready)return say('Test gateway offline. Separate test credentials and a test ledger are required.');
  if(!Array.isArray(a.markets)||a.markets.some(c=>c!=='USD'&&c!=='INR'))throw Error();
  markets=a.markets;
  el('billing').textContent=markets.map(c=>c==='INR'?'India · ₹199 for 30 days or ₹499 for 90 days':'International · US$3.99 for 30 days or US$9 for 90 days').join(' / ');
@@ -185,4 +185,4 @@ call().then(a=>{
  let code;try{code=sessionStorage.getItem('eq-resume');sessionStorage.removeItem('eq-resume')}catch{}
  if(code){el('clear').hidden=false;el('code').value=code;return el('restore').click()}
  el('plans').hidden=!markets.length;say(blocked?'This currency is unavailable. See prices or restore an existing pass.':markets.length?'Save your access code before paying, or restore an existing pass.':'Checkout closed. Existing passes can still be restored.');
-}).catch(()=>say('Pass service unavailable.'));
+}).catch(()=>say('Test gateway offline. Separate test credentials and a test ledger are required.'));
