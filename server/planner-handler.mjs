@@ -9,7 +9,7 @@ async function parse(request){
  const buffer=new Uint8Array(100000);let size=0;
  while(true){
   const {value,done}=await reader.read();if(done)break;
-  if(value.length+size>buffer.length)return null;
+  if(value.length+size>buffer.length){void reader.cancel().catch(()=>{});return null}
   buffer.set(value,size);size+=value.length;
  }
  return JSON.parse(new TextDecoder().decode(buffer.slice(0,size)));
@@ -38,6 +38,11 @@ export async function handlePlanner({request,env},release={}){
  if(!ready||request.method!=='POST'||request.headers.get('origin')!==origin||request.headers.get('content-type')!=='application/json')return reply(403);
  const b=await parse(request).catch(()=>null);
  if(typeof b?.code!=='string'||!/^[a-f0-9]{64}$/.test(b.code)||!['start','restore','export','verify'].includes(b.action))return reply(400);
+ // Accept only the documented fields. Never persist raw report data or customer labels.
+ const keys={restore:[],verify:['payment','signature'],start:['plan'],export:['input']}[b.action];
+ if(Object.keys(b).some(k=>!['code','action',...keys].includes(k)))return reply(400);
+ if(b.action==='export'&&(!b.input||typeof b.input!=='object'||Array.isArray(b.input)||
+   Object.keys(b.input).some(k=>!['rows','unit','rate','margin','discount'].includes(k))))return reply(400,{status:'invalid'});
  const account=await digest('planner-v1:'+b.code);
  const now=Math.floor(Date.now()/1000);
  async function gateway(path,body){
@@ -63,13 +68,15 @@ export async function handlePlanner({request,env},release={}){
    if(!markets.includes(quote(b.plan).currency))return reply(403,{status:'closed'});
    const {currency,amount}=quote(b.plan);
    await clearance(gateway,now,null);preflight=true;
-   const o=await gateway('orders',{amount,currency,receipt:crypto.randomUUID(),notes:{product:b.plan,disputeCheck:'v1'}});
-   if(typeof o.id!=='string'||!/^order_[a-zA-Z0-9]+$/.test(o.id)||o.amount!==amount||o.currency!==currency||o.status!=='created')return reply(502);
+   const receipt=crypto.randomUUID();
+   const o=await gateway('orders',{amount,currency,receipt,notes:{product:b.plan,disputeCheck:'v1'}});
+   if(o.receipt!==receipt||o.notes?.product!==b.plan||o.notes?.disputeCheck!=='v1'||typeof o.id!=='string'||!/^order_[a-zA-Z0-9]+$/.test(o.id)||o.amount!==amount||o.currency!==currency||o.status!=='created')return reply(502);
    await db.prepare("INSERT INTO pass_orders(order_id,account,plan) VALUES(?,?,?) ON CONFLICT DO NOTHING").bind(o.id,account,b.plan).run();
    order=await current();
    if(!order)return reply(409);
   }
   const {days,amount,currency,limit}=quote(order.plan);
+  if(b.action==='start'&&order.plan!==b.plan)return reply(409,{status:'different'});
   if(b.action==='verify'){
    if(typeof b.payment!=='string'||!/^pay_[a-zA-Z0-9]+$/.test(b.payment)||typeof b.signature!=='string'||!/^[a-f0-9]{64}$/.test(b.signature))return reply(400);
    const key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['verify']);
@@ -79,7 +86,6 @@ export async function handlePlanner({request,env},release={}){
   const o=await gateway('orders/'+order.id);
   if(o.id!==order.id||o.notes?.product!==order.plan||o.currency!==currency||o.amount!==amount)return reply(409);
   if(o.status!=='paid'){
-   if(b.action==='start'&&order.plan!==b.plan)return reply(409,{status:'different'});
    if(b.action!=='start'||order.state!=='pending'||order.plan!==b.plan||!['created','attempted'].includes(o.status))return reply(409,{status:'pending'});
    if(!markets.includes(currency))return reply(403,{status:'closed'});
    if(o.amount_paid!==0||o.amount_due!==amount)return reply(409);

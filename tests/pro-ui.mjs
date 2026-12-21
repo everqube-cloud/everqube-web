@@ -8,6 +8,7 @@ const html=read('pro/index.html');
 for(const currency of ['USD','INR'])for(const days of [30,90]){
  const usd=currency==='USD',amount=usd?(days===30?399:900):(days===30?19900:49900);
  let clock=0,interval,wrong=true;
+ let answer,delay,release;
  let saved,verified=false,reload=false,download;
  const storage={getItem:()=>saved,setItem:(k,v)=>saved=v,removeItem:()=>saved=null};
  const load=async()=>{
@@ -15,6 +16,7 @@ for(const currency of ['USD','INR'])for(const days of [30,90]){
   const els=Object.fromEntries([...html.matchAll(/id="([^"]+)"([^>]*)>/g)].map(([,key,tail])=>[key,{...node(),hidden:tail.includes('hidden')}]));
   els.source.value=html.split('rows="8">')[1].split('</textarea>')[0];
   for(const [key,v] of Object.entries({unit:'INR',rate:'200',discount:'10',margin:'20'}))els[key].value=v;
+  els.fields.reset=()=>{els.rate.value='200';els.unit.value='INR'};
   const context={crypto,TextEncoder,URLSearchParams,Date:class extends Date{static now(){return clock}},setInterval(fn){interval=fn},Blob,setTimeout(){},sessionStorage:storage,location:{search:'?days='+days,reload(){reload=true}},window:{addEventListener(){}},URL:{createObjectURL(blob){download=blob;return 'local'},revokeObjectURL(){}},
    document:{getElementById:key=>els[key],createElement:node,head:{append(script){
     assert(!saved&&!els.proofCode.value&&!els.code.value&&!els.proofFile.value);
@@ -28,6 +30,8 @@ for(const currency of ['USD','INR'])for(const days of [30,90]){
     if(b.action==='start')return Response.json({status:'checkout',amount,currency,key:'rzp_live_fixture',order:'order_demo'});
     if(b.action==='verify')verified=true;
     assert(verified);
+    if(delay)await new Promise(resolve=>release=resolve);
+    if(answer)return Response.json({status:answer},{status:409});
     assert(!opt.body.includes('Candle'));
     return Response.json({status:'active',days,expires:1890000000,remaining:days,table:b.action==='export'?render(b.input):undefined})
    }};
@@ -52,7 +56,19 @@ for(const currency of ['USD','INR'])for(const days of [30,90]){
  ui=await load();assert(!ui.work.hidden&&!saved);
  await ui.export.onclick();assert(!ui.output.hidden);
  assert((await download.text()).includes('Candle'));
- clock=300000;interval();assert(ui.work.hidden&&!ui.source.value&&!ui.code.value);
+ ui.rate.value='97';ui.shop.value='Private';
+ if(days===30){
+  if(usd){answer='review';await ui.export.onclick();answer=null}
+  else{ui.code.value='';ui.code.oninput()}
+ }else{
+  delay=true;
+  const pending=ui.export.onclick();
+  assert.equal(typeof release,'function');
+  if(usd){clock=300000;interval()}else{ui.clear.onclick()}
+  release();await pending;
+ }
+ assert.equal(ui.rate.value,'200');assert.equal(ui.shop.value,'');assert(ui.output.hidden);
+ assert(ui.work.hidden&&!ui.source.value&&!ui.code.value);
  ui.clear.onclick();assert(!saved&&!ui.code.value&&!ui.source.value&&ui.work.hidden);
  console.log('Passed simulated Pro checkout, recovery and private CSV for',days,'days',currency)
 }

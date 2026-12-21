@@ -81,6 +81,9 @@ for(const currency of ['INR','USD'])for(const term of [30,90]){
  const exp={code,action:'export',input:{rows:[['500.00','200.00','10.00','30','10']],unit:'INR',rate:'200',discount:'10',margin:'20'}};
  assert.equal((await call({code,action:'export',digest:'d'.repeat(64)})).status,400);
  assert.equal((await call({...exp,input:{...exp.input,rows:Array(1001).fill(exp.input.rows[0])}})).status,400);
+ assert.equal((await call({...exp,input:{...exp.input,labels:['fixture']}})).status,400);
+ assert.equal((await call({...restore,metadata:'fixture'})).status,400);
+ assert.equal((await call({...request,plan:term===30?'planner-in90-v1':'planner-in30-v1'})).status,409);
  const first=await (await call(exp,origin,env,onRequest)).json();
  assert.equal(first.table[1][6],'450.00');
  assert.equal(first.table[1][9],'1050.00');
@@ -123,8 +126,9 @@ for(const currency of ['INR','USD'])for(const term of [30,90]){
  assert.equal((await notify()).status,204);
  assert.equal((await call(restore)).status,404);
 }
+sql.exec('DELETE FROM pass_limits');
+for(let attempt=0;attempt<6;attempt++)
 assert.equal((await call({action:'start',code:'e'.repeat(64),plan:'invalid'})).status,400);
-await call({action:'start',code:'e'.repeat(64),plan:'invalid'});
 assert.equal((await call({action:'start',code:'e'.repeat(64),plan:'invalid'})).status,429);
 assert(readFileSync('server/pro-report.mjs','utf8').startsWith(readFileSync('site/sale-planner/engine.js','utf8')));
 const releaseEnv={...env};delete releaseEnv.PLANNER_SELL_USD;delete releaseEnv.PLANNER_SELL_INR;
