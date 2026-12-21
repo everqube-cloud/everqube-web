@@ -14,6 +14,7 @@ node tests/pro-ui.mjs
 node tests/growth.cjs
 node tests/public-pages.cjs
 node tests/offline.cjs
+node tests/security.mjs
 python3 tests/site-check.py
 node tests/audit-csv.cjs "$ZIP"
 for suite in private-product purchase confirmation purchase-page; do

@@ -1,5 +1,5 @@
 <!doctype html><html lang="en-IN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GX3PmcdLK7pN//2/Ed0MirVfRtoUYfm7YKW0vk6uB/Y='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c3934"><meta name="robots" content="noindex">
 <title>Everqube Seller Tools</title>
 <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon192.png"><link rel="icon" href="./icon192.png">
@@ -340,7 +340,8 @@ function login(){
   const next=fresh?blank(name):JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:Uint8Array.from(r.iv)},k,Uint8Array.from(r.data))));
   if(token!==seq)return;
   localStorage.removeItem('eq.fail');localStorage.removeItem('eq.until');
-  user=next;salt=s;secret=k;
+  if(document.hidden)return lock();
+  lastActivity=Date.now();user=next;salt=s;secret=k;
   if(fresh&&!(await save())){user=null;secret=null;salt=null;return}
   if(token===seq)start();
  }catch{
@@ -410,13 +411,21 @@ document.addEventListener('click',async e=>{
  }
 });
 document.addEventListener('change',e=>{const k=e.target.dataset.setting;if(k&&user){user[k]=e.target.checked;save()}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&secret&&user?.auto)lock()});
+let lastActivity=Date.now();
+function checkIdle(event){
+ if(!secret)return;
+ if(Date.now()-lastActivity>=300000){lock();return}
+ if(event)lastActivity=Date.now();
+}
+for(const kind of ['pointerdown','keydown','input','wheel'])document.addEventListener(kind,checkIdle,true);
+setInterval(checkIdle,10000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&(!user||secret&&user.auto))lock();else checkIdle()});
 window.addEventListener('hashchange',()=>{
  requested=spec.KEYS.indexOf(location.hash.slice(1));
  if(user)start();
 });
-window.addEventListener('pagehide',()=>{if(user)lock()});
-window.addEventListener('storage',e=>{if(e.key===vault)lock()});
+window.addEventListener('pagehide',()=>lock());
+window.addEventListener('storage',e=>{if(e.key===null||e.key===vault)lock()});
 if(read(vault))render(-1);else{user=blank(tr('Guest|अतिथि'));start()}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{offline=true;status()}).catch(()=>{});
 </script></body></html>

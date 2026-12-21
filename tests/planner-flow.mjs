@@ -3,9 +3,11 @@ import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
 import {onRequest} from '../functions/api/planner.js';
+import {handlePlanner} from '../server/planner-handler.mjs';
+const fixture={'planner-in30-v1':'INR/19900/30','planner-in90-v1':'INR/49900/90','planner-us30-v1':'USD/399/30','planner-us90-v1':'USD/900/90'};
 const sql=new DatabaseSync(':memory:');
 sql.exec(readFileSync('server/pass-ledger.sql','utf8'));
-const db={prepare:q=>({bind:(...a)=>({first:()=>sql.prepare(q).get(...a),run:()=>({meta:sql.prepare(q).run(...a)}),all:()=>sql.prepare(q).all(...a)})}),
+const db={prepare:q=>({first:()=>sql.prepare(q).get(),bind:(...a)=>({first:()=>sql.prepare(q).get(...a),run:()=>({meta:sql.prepare(q).run(...a)}),all:()=>sql.prepare(q).all(...a)})}),
  batch:([a,b])=>{sql.exec('BEGIN');try{a.run();return [{},{results:b.all()}]}finally{sql.exec('COMMIT')}}};
 const env={PLANNER_SELL_INR:'approved-v1',PLANNER_SELL_USD:'approved-v1',RAZORPAY_LIVE_KEY_ID:'rzp_live_mock',RAZORPAY_LIVE_KEY_SECRET:'only-for-local-fixtures',PLANNER_DB:db};
 const origin='https://everqube.com';
@@ -18,7 +20,7 @@ globalThis.fetch=async(url,options)=>{
  if(path==='payments/'+payment.id)return Response.json(payment);
  throw Error();
 };
-const call=(data,host=origin,vars=env)=>onRequest({env:vars,request:new Request(host+'/api/planner',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(data)})});
+const call=(data,host=origin,vars=env,handler=ctx=>handlePlanner(ctx,fixture))=>handler({env:vars,request:new Request(host+'/api/planner',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(data)})});
 assert.equal((await call({},'https://preview.pages.dev')).status,404);
 assert.equal((await call({},origin,{...env,RAZORPAY_LIVE_KEY_ID:'rzp_test_invalid'})).status,403);
 assert.equal((await call({x:'x'.repeat(3000)})).status,400);
@@ -33,10 +35,15 @@ for(const currency of ['INR','USD'])for(const term of [30,90]){
  const restore={action:'restore',code};
  assert.equal((await call(restore)).status,409);
  payment={order_id:order.id,id:'pay_'+currency+term,currency,amount:start.amount,status:'captured',captured:true,amount_refunded:0};
- order.status='paid';
+ order.status='paid';order.amount_paid=order.amount;order.amount_due=0;
  const verify={code,action:'verify',payment:payment.id,signature:'a'.repeat(64)};
  assert.equal((await call(verify)).status,403);
  verify.signature=createHmac('sha256',env.RAZORPAY_LIVE_KEY_SECRET).update(order.id+'|'+payment.id).digest('hex');
+ assert.equal((await call({...verify,payment:[payment.id]})).status,400);
+ order.amount_due=1;assert.equal((await call(restore)).status,409);order.amount_due=0;
+ order.amount_paid--;assert.equal((await call(restore)).status,409);order.amount_paid++;
+ payment.refund_status='partial';assert.equal((await call(restore)).status,409);payment.refund_status=null;
+ payment.captured=false;assert.equal((await call(restore)).status,409);payment.captured=true;
  order.notes.product='margin-audit-v1';
  assert.equal((await call(verify)).status,409);order.notes.product=plan;
  payment.currency=currency==='USD'?'INR':'USD';assert.equal((await call(restore)).status,409);payment.currency=currency;
@@ -48,11 +55,18 @@ for(const currency of ['INR','USD'])for(const term of [30,90]){
  const exp={code,action:'export',input:{rows:[['500.00','200.00','10.00','30','10']],unit:'INR',rate:'200',discount:'10',margin:'20'}};
  assert.equal((await call({code,action:'export',digest:'d'.repeat(64)})).status,400);
  assert.equal((await call({...exp,input:{...exp.input,rows:Array(1001).fill(exp.input.rows[0])}})).status,400);
- const first=await (await call(exp)).json();
+ const first=await (await call(exp,origin,env,onRequest)).json();
  assert.equal(first.table[1][6],'450.00');
  assert.equal(first.table[1][9],'1050.00');
  for(let i=0;i<2;i++)assert.equal((await (await call(exp)).json()).remaining,term-1);
  assert.equal((await call(restore,origin,{...env,PLANNER_SELL_USD:'',PLANNER_SELL_INR:''})).status,200);
+ assert.equal((await call(restore,origin,env,onRequest)).status,200);
+ if(term===90){
+  payment.amount_refunded=1;
+  assert.equal((await call(exp)).status,403);
+  assert.equal((await call(restore)).status,409);
+  continue;
+ }
  payment.amount_refunded=payment.amount;
  assert.equal((await call(exp)).status,403);
  assert.equal((await call(restore)).status,404);
@@ -67,5 +81,9 @@ const request={action:'start',code:'9'.repeat(64),plan:'planner-us30-v1'};
 assert.equal((await call(request,origin,releaseEnv)).status,403);
 request.plan='planner-in30-v1';
 assert.equal((await call(request,origin,{...releaseEnv,PLANNER_SELL_INR:'paused'})).status,403);
-assert.equal((await (await call(request,origin,releaseEnv)).json()).amount,19900);
+const state=await onRequest({env,request:new Request(origin+'/api/planner')});
+assert.deepEqual(await state.json(),{ready:true,markets:[]});
+assert.match(state.headers.get('cache-control'),/no-store/);
+for(const plan of Object.keys(fixture))assert.equal((await call({...request,plan},origin,env,onRequest)).status,403);
+assert.equal((await call({...request,x:'x'.repeat(100001)})).status,400);
 console.log('Simulated INR and USD Razorpay and SQLite pass flow passed for both plans including recovery, payment isolation, repeat exports and refund');

@@ -43,8 +43,8 @@ el('proofCode').oninput=()=>{
 el('code').oninput=()=>{sessionStorage.removeItem('eq-resume');reset();el('offers').hidden=true;el('proof').hidden=true};
 for(const id of ['unit','source','rate','discount','margin'])el(id).oninput=invalidate;
 el('fields').onsubmit=e=>e.preventDefault();
-async function call(data){
- const r=await fetch('/api/planner',data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,code:el('code').value.trim()})}:{});
+async function call(data,code=el('code').value.trim()){
+ const r=await fetch('/api/planner',data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,code})}:{});
  const a=await r.json();
  if(!r.ok)throw Error(a.status||'check');
  return a;
@@ -71,15 +71,18 @@ el('restore').onclick=()=>task(async()=>{
  if(window.Razorpay)return resume();
  active(a);
 });
-function resume(){sessionStorage.setItem('eq-resume',el('code').value);location.reload()}
+function resume(code=el('code').value){sessionStorage.setItem('eq-resume',code);location.reload()}
 async function checkout(plan){
  if(!/^[a-f0-9]{64}$/.test(el('code').value.trim()))throw Error('code');
  say('Checking order…');
  if(el('proofCode').value.trim()!==el('code').value)throw Error();
- sessionStorage.setItem('eq-resume',el('code').value);
+ const pass=el('code').value;
  const o=await call({action:'start',plan});
  if(o.status==='active')return window.Razorpay?resume():active(o);
  if(o.status!=='checkout'||!o.key.startsWith('rzp_live_')||o.currency!==offers[plan][0]||o.amount!==offers[plan][1])throw Error();
+ // Keep the recovery file and code out of the checkout DOM.
+ el('code').value=el('proofCode').value=el('proofFile').value='';
+ el('proof').hidden=el('offers').hidden=true;
  if(!window.Razorpay)await new Promise((resolve,reject)=>{
   const script=document.createElement('script');script.src='https://checkout.razorpay.com/v1/checkout.js';script.onload=resolve;script.onerror=reject;document.head.append(script);
  });
@@ -89,7 +92,7 @@ async function checkout(plan){
    modal:{ondismiss(){if(!submitted){say('Checkout closed. Keep your code to resume.');resolve()}}},
    handler(receipt){
     submitted=true;
-    call({action:'verify',payment:receipt.razorpay_payment_id,signature:receipt.razorpay_signature}).then(a=>{if(a.status!=='active')throw Error();resume()}).then(resolve,reject);
+    call({action:'verify',payment:receipt.razorpay_payment_id,signature:receipt.razorpay_signature},pass).then(a=>{if(a.status!=='active')throw Error();resume(pass)}).then(resolve,reject);
    }
   }).open();
  });
@@ -124,7 +127,14 @@ el('export').onclick=()=>task(async()=>{
  };
  el('output').hidden=false;
 });
-el('clear').onclick=()=>{sessionStorage.removeItem('eq-resume');location.reload()};
+function wipe(){
+ invalidate();
+ for(const id of ['code','proofCode','proofFile','source','upload'])el(id).value='';
+ el('work').hidden=el('proof').hidden=el('offers').hidden=true;
+}
+window.addEventListener('pagehide',wipe);
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+el('clear').onclick=()=>{sessionStorage.removeItem('eq-resume');wipe();location.reload()};
 el('upload').onchange=async()=>{
  const file=el('upload').files[0];if(!file)return;
  invalidate();const version=revision;
@@ -141,7 +151,7 @@ call().then(a=>{
  if(markets.includes('INR')&&['30','90'].includes(term)){const chosen=el(term==='30'?'short':'long');chosen.textContent+=' · Your choice';el('plans').querySelector('h2').textContent='Your '+term+'-day pass · '+(term==='30'?'₹199':'₹499')}
  el('access').hidden=false;
  for(const [currency,,id] of Object.values(offers))el(id).hidden=!markets.includes(currency);
- let code;try{code=sessionStorage.getItem('eq-resume')}catch{}
+ let code;try{code=sessionStorage.getItem('eq-resume');sessionStorage.removeItem('eq-resume')}catch{}
  if(code){el('clear').hidden=false;el('code').value=code;return el('restore').click()}
  el('plans').hidden=!markets.length;say(markets.length?'Choose a pass or restore access.':'Checkout closed. Existing passes can still be restored.');
 }).catch(()=>say('Pass service unavailable.'));

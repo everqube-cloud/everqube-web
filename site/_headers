@@ -1,6 +1,9 @@
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'none'; object-src 'none'
+  Strict-Transport-Security: max-age=2592000
 /games/*
   X-Robots-Tag: noindex, nofollow
 /ai/*
@@ -24,4 +27,3 @@
 /pro/*
   Cache-Control: private, no-store
   X-Robots-Tag: noindex, nofollow
-  X-Frame-Options: DENY

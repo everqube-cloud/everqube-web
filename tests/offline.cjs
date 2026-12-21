@@ -12,6 +12,7 @@ async function verify(missing){
  let result;
  const read=async url=>{result=null;events.fetch({request:new Request(url),respondWith:p=>result=p});return await result};
  for(const file of ['?src=test','icon192.png','icon512.png','manifest.webmanifest',...(missing?[]:['studio.webp'])])assert((await read(root+file)).length>0);
- assert.equal(await read('https://example.org/api/purchase'),null)
+ for(const path of ['api/purchase','api/planner','pro/','purchase/','checkout/'])assert.equal(await read('https://example.org/'+path),null);
+ assert.equal(await read(new Request(root,{method:'POST'})),null);
 }
 Promise.all([verify(true),verify(false)]).then(()=>console.log('Offline cache with and without photo, old cache cleanup and API exclusion passed'));

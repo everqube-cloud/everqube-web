@@ -13,15 +13,16 @@ for(const days of [30,90]){
   const els=Object.fromEntries([...html.matchAll(/id="([^"]+)"([^>]*)>/g)].map(([,key,tail])=>[key,{...node(),hidden:tail.includes('hidden')}]));
   els.source.value=html.split('rows="8">')[1].split('</textarea>')[0];
   for(const [key,v] of Object.entries({unit:'INR',rate:'200',discount:'10',margin:'20'}))els[key].value=v;
-  const context={crypto,TextEncoder,URLSearchParams,Date,Blob,setTimeout(){},sessionStorage:storage,location:{search:'?days='+days,reload(){reload=true}},window:{},URL:{createObjectURL(blob){download=blob;return 'local'},revokeObjectURL(){}},
+  const context={crypto,TextEncoder,URLSearchParams,Date,Blob,setTimeout(){},sessionStorage:storage,location:{search:'?days='+days,reload(){reload=true}},window:{addEventListener(){}},URL:{createObjectURL(blob){download=blob;return 'local'},revokeObjectURL(){}},
    document:{getElementById:key=>els[key],createElement:node,head:{append(script){
+    assert(!saved&&!els.proofCode.value&&!els.code.value&&!els.proofFile.value);
     context.window.Razorpay=class{constructor(o){this.o=o}open(){assert.equal(this.o.amount,days===30?19900:49900);this.o.handler({razorpay_payment_id:'pay_demo',razorpay_signature:'mock'})}};script.onload();
    }}},
    fetch:async(url,opt)=>{
     assert.equal(url,'/api/planner');
     if(!opt.body)return Response.json({ready:true,markets:['INR']});
     const b=JSON.parse(opt.body);
-    assert.equal(saved,b.code);
+    assert.equal(code,b.code);
     if(b.action==='start')return Response.json({status:'checkout',amount:days===30?19900:49900,currency:'INR',key:'rzp_live_fixture',order:'order_demo'});
     if(b.action==='verify')verified=true;
     assert(verified);
@@ -42,9 +43,9 @@ for(const days of [30,90]){
  assert(!ui.offers.hidden);
  await ui[days===30?'short':'long'].onclick();
  assert(verified&&reload);
- ui=await load();assert(!ui.work.hidden);
+ ui=await load();assert(!ui.work.hidden&&!saved);
  await ui.export.onclick();assert(!ui.output.hidden);
  assert((await download.text()).includes('Candle'));
- ui.clear.onclick();assert(!saved);
+ ui.clear.onclick();assert(!saved&&!ui.code.value&&!ui.source.value&&ui.work.hidden);
  console.log('Passed simulated Pro checkout, recovery and private CSV for',days,'days')
 }
