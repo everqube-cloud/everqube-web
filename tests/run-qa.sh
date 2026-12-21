@@ -9,6 +9,8 @@ node tests/sale-planner.cjs
 node tests/campaign.cjs
 node tests/wholesale.cjs
 node tests/passes.mjs
+node tests/planner-flow.mjs
+node tests/pro-ui.mjs
 node tests/growth.cjs
 node tests/public-pages.cjs
 node tests/offline.cjs

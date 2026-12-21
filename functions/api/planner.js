@@ -1,3 +1,4 @@
+import {release} from '../../server/planner-release.mjs';
 import {render} from '../../server/pro-report.mjs';
 import {quote,activate,suspend,exportAllowed,closeExpired} from '../../server/passes.mjs';
 const origin='https://everqube.com';
@@ -20,7 +21,13 @@ export async function onRequest({request,env}){
  const id=env.RAZORPAY_LIVE_KEY_ID,secret=env.RAZORPAY_LIVE_KEY_SECRET,db=env.PLANNER_DB;
  if(new URL(request.url).origin!==origin)return reply(404);
  const ready=!!db&&/^rzp_live_[A-Za-z0-9]+$/.test(id)&&secret?.length>=12;
- const markets=ready?['INR','USD'].filter(c=>env['PLANNER_SELL_'+c]==='approved-v1'):[];
+ const approved=plan=>{
+  const {currency,amount,days}=quote(plan);
+  const setting=env['PLANNER_SELL_'+currency];
+  if(setting!==undefined)return setting==='approved-v1';
+  return release[plan]===currency+'/'+amount+'/'+days;
+ };
+ const markets=ready?[['INR','planner-in'],['USD','planner-us']].filter(([,prefix])=>[30,90].every(d=>approved(prefix+d+'-v1'))).map(([c])=>c):[];
  if(request.method==='GET'){
   if(ready)try{
    const schema=await db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name IN ('pass_orders','pass_exports','pass_open','pass_limits')").first();

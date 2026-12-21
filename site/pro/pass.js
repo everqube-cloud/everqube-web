@@ -22,8 +22,19 @@ el('new').onclick=()=>{
  link.href=URL.createObjectURL(new Blob([el('code').value+'\n'],{type:'text/plain'}));link.download='everqube-pass-'+Date.now()+'.txt';link.click();
  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
  el('offers').hidden=true;
- el('proof').hidden=false;el('proofCode').value='';
- say('Open the saved text file and paste its code below to confirm you can restore access.');
+ el('proof').hidden=false;el('proofFile').value='';el('proofCode').value='';
+ say('Select the file you just saved or paste its code to confirm you can restore access.');
+};
+el('proofFile').onchange=async()=>{
+ const file=el('proofFile').files[0];
+ if(!file)return;
+ el('proofCode').value='';el('offers').hidden=true;
+ if(file.size>128)return say('Choose your Everqube recovery file.');
+ try{
+  const code=(await file.text()).trim();
+  if(code!==el('code').value)return say('File does not match. Please use the most recent download.');
+  el('proofCode').value=code;el('proofCode').oninput();
+ }catch{say('Paste your recovery code instead.')}
 };
 el('proofCode').oninput=()=>{
  const match=el('proofCode').value.trim()===el('code').value&&el('code').value.length===64;
@@ -40,7 +51,7 @@ async function call(data){
 }
 function active(a){
  if(a.status!=='active')throw Error('check');
- el('plans').hidden=true;el('work').hidden=false;
+ el('plans').hidden=true;el('work').hidden=false;el('offers').hidden=true;el('proof').hidden=true;
  el('proofCode').value='';
  el('clear').hidden=false;
  say(a.days+'-day pass · '+a.remaining+' exports left · Expires '+new Date(a.expires*1000).toLocaleString());
@@ -48,13 +59,14 @@ function active(a){
 async function task(fn){
  if(busy||!ready)return;
  busy=true;
- const controls=['proofCode','new','code','restore','short','long','usd30','usd90','export','upload','clear','source','rate','margin','discount','unit'];
+ const controls=['proofFile','proofCode','new','code','restore','short','long','usd30','usd90','export','upload','clear','source','rate','margin','discount','unit'];
  controls.forEach(id=>el(id).disabled=true);
  try{await fn()}catch(e){
   if(e.message!=='invalid'&&e.message!=='limit')reset();say(({different:'An order already exists for another plan. Restore the original order.',limited:'Too many requests. Please wait ten minutes.',closed:'Checkout is closed.',pending:'Payment is pending. Recheck before paying again.',refunded:'Access suspended after refund.',limit:'Export limit reached. Restore the pass to reprint a previous report.',invalid:'Check the catalog, rates and margin. No export used.'})[e.message]||'Could not confirm access. Check the access code and retry without paying again.');
  }finally{controls.forEach(id=>el(id).disabled=false);busy=false}
 }
 el('restore').onclick=()=>task(async()=>{
+ if(!/^[a-f0-9]{64}$/.test(el('code').value.trim()))return say('Enter the 64-character code from your saved file.');
  const a=await call({action:'restore'});
  if(window.Razorpay)return resume();
  active(a);
