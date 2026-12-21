@@ -38,6 +38,7 @@ class MainActivity:Activity(){
   if(size>=19)setTypeface(null,Typeface.BOLD)
  }
  private fun button(value:String,bg:Int=Color.WHITE,onTap:()->Unit)=Button(this).apply{
+  filterTouchesWhenObscured=true
   text=value;isAllCaps=false;textSize=15f;setTextColor(if(bg==green) Color.WHITE else green);background=panel(bg)
   setPadding(dp(8),dp(9),dp(8),dp(9));minHeight=dp(48);setOnClickListener{onTap()}
  }
@@ -58,6 +59,7 @@ class MainActivity:Activity(){
  }
  override fun onCreate(b:Bundle?){
   super.onCreate(b)
+  window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
   hi=prefs.getBoolean("hi",Locale.getDefault().language=="hi")
   show("login")
  }
@@ -73,7 +75,10 @@ class MainActivity:Activity(){
   page=dest
   if(data.optBoolean("shield",true)||page=="login")window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
   else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-  val root=column();root.setBackgroundColor(chalk)
+  val root=column()
+  root.importantForAutofill=View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+  if(Build.VERSION.SDK_INT>=29)root.importantForContentCapture=View.IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS
+  root.setBackgroundColor(chalk)
   root.setOnApplyWindowInsetsListener{v,w->v.setPadding(w.systemWindowInsetLeft,w.systemWindowInsetTop,w.systemWindowInsetRight,w.systemWindowInsetBottom);w}
   val top=row();top.setPadding(dp(12),dp(6),dp(12),dp(6))
   if(page!="login")top.addView(button("☰",chalk){drawer()}.apply{contentDescription=tr("Menu|मेन्यू")},dp(48),dp(48))
@@ -102,6 +107,10 @@ class MainActivity:Activity(){
   setContentView(root);root.requestApplyInsets()
  }
  private fun input(h:String,password:Boolean=false)=EditText(this).apply{
+  filterTouchesWhenObscured=true
+  imeOptions=imeOptions or android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+  importantForAutofill=View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+  if(Build.VERSION.SDK_INT>=29)importantForContentCapture=View.IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS
   hint=h;contentDescription=h;setSingleLine(true);setTextColor(green);setHintTextColor(Color.DKGRAY)
   background=panel(Color.WHITE);setPadding(dp(16),dp(14),dp(16),dp(14))
   if(password)inputType=InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
@@ -184,7 +193,8 @@ class MainActivity:Activity(){
   val menu=mapOf("profile" to "Profile|प्रोफ़ाइल","settings" to "Settings|सेटिंग्स","privacy" to "Security & privacy|सुरक्षा और गोपनीयता","about" to "About us|हमारे बारे में")
   for((k,t) in menu)side.put(button(tr(t),chalk){d.dismiss();show(k)})
   side.put(button(tr("Sign out|साइन आउट"),green){d.dismiss();lock()})
-  side.put(label("Everqube  ·  v0.3.2",14))
+  side.put(label("Everqube  ·  v0.3.3",14))
+  if(data.optBoolean("shield",true))d.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
   d.setContentView(ScrollView(this).apply{addView(side)});d.show()
   d.window?.apply{setGravity(Gravity.START);setLayout((resources.displayMetrics.widthPixels*.82).toInt(),-1);if(data.optBoolean("shield",true))addFlags(WindowManager.LayoutParams.FLAG_SECURE)}
  }
@@ -230,7 +240,7 @@ class MainActivity:Activity(){
     })
    }
    else->{
-    b.put(label(tr("About us|हमारे बारे में"),26));b.put(label("EVERQUBE  ·  v0.3.2"))
+    b.put(label(tr("About us|हमारे बारे में"),26));b.put(label("EVERQUBE  ·  v0.3.3"))
     b.put(label(tr("Offline pricing, advertising and stock tools for Indian sellers. Results are estimates.|भारतीय विक्रेताओं के लिए कीमत, विज्ञापन और स्टॉक के ऑफ़लाइन टूल। परिणाम अनुमान हैं।")))
     b.put(label("everqubetech@gmail.com").apply{setTextIsSelectable(true)})
    }
