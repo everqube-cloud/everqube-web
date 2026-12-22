@@ -140,3 +140,8 @@ body:has(.ledger){background:linear-gradient(151deg,#fff9f0,transparent 44%),lin
  #tools .card h3{margin:0;font-size:20px}
  #tools .card p{grid-column:1/-1;margin-top:10px}
 }
+form.stack{grid-template-columns:minmax(0,1fr)}
+form.stack>*{min-width:0}
+form.stack select{width:100%;text-overflow:ellipsis}
+main :is(section,article,.band,.intro){overflow-wrap:anywhere}
+@media(max-width:860px){.band,.band.slim,.hero,.cards,.pitch{grid-template-columns:minmax(0,1fr)}}
