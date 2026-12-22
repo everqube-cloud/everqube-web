@@ -28,3 +28,7 @@
 /pro/*
   Cache-Control: private, no-store
   X-Robots-Tag: noindex, nofollow
+
+/account/*
+  Cache-Control: private, no-store
+  X-Robots-Tag: noindex, nofollow
