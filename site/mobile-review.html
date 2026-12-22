@@ -1,0 +1,22 @@
+<!doctype html><meta name="robots" content="noindex"><style>body{margin:0}iframe{border:none;vertical-align:top}#status{font:14px sans-serif}</style><div id="status">Checking</div><script>
+(async()=>{
+let errors=[],count=0;
+for(const path of ['/','/pricing/','/sale-planner/','/tools/discount/','/contact/']){
+const page=(await (await fetch(path)).text()).replaceAll('href="./','href="'+path).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'');
+for(const w of [353,320,360,390,430,768,960,1024,1440]){
+let f=document.createElement('iframe');f.width=w;f.height=850;let ready=new Promise(r=>f.onload=r);f.srcdoc=page;document.body.append(f);await ready;
+let d=f.contentDocument,q=x=>d.querySelector(x),b=x=>x.getBoundingClientRect(),m=q('.compact'),a=q('nav .brand'),t=q('nav .cta'),s=q('.compact summary');
+if(!m){errors.push([path,w,'absent']);f.remove();continue}
+if(d.documentElement.scrollWidth>w)errors.push([path,w,'scroll',d.documentElement.scrollWidth]);
+if(b(a).right>b(t).left||b(a).bottom<b(t).top||b(q('nav')).height>85)errors.push([path,w,'brand']);
+if(w<=960){
+ if(b(t).right>b(s).left||!b(s).width)errors.push([path,w,'menu']);
+ s.click();if(b(q('.compact a')).top<b(t).bottom||b(q('.compact a')).height<42||d.documentElement.scrollWidth>w)errors.push([path,w,'open']);
+ s.click();if(m.open)errors.push([path,w,'close']);
+}
+if(path!=='/'||![353,390,1440].includes(w))f.remove();count++;
+}
+document.getElementById('status').textContent=count+' checks '+JSON.stringify(errors)
+}
+})()
+</script>
