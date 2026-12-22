@@ -1,3 +1,4 @@
+import {onRequest as accounts} from '../functions/api/account.js';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
@@ -9,6 +10,7 @@ import {clearance} from '../server/disputes.mjs';
 const fixture={'planner-in30-v1':'INR/19900/30','planner-in90-v1':'INR/49900/90','planner-us30-v1':'USD/399/30','planner-us90-v1':'USD/900/90'};
 const sql=new DatabaseSync(':memory:');
 sql.exec(readFileSync('server/pass-ledger.sql','utf8'));
+sql.exec(readFileSync('server/seller-links.sql','utf8'));
 const db={prepare:q=>({run:()=>sql.prepare(q).run(),first:()=>sql.prepare(q).get(),bind:(...a)=>({first:()=>sql.prepare(q).get(...a),run:()=>({meta:sql.prepare(q).run(...a)}),all:()=>sql.prepare(q).all(...a)})}),
  batch:([a,b])=>{sql.exec('BEGIN');try{a.run();return [{},{results:b.all()}]}finally{sql.exec('COMMIT')}}};
 const env={PLANNER_DISPUTE_SECRET:'fixture-only-secret-for-unit-tests-000',PLANNER_SELL_INR:'approved-v1',PLANNER_SELL_USD:'approved-v1',RAZORPAY_LIVE_KEY_ID:'rzp_live_mock',RAZORPAY_LIVE_KEY_SECRET:'only-for-local-fixtures',PLANNER_DB:db};
@@ -33,6 +35,11 @@ for(const bad of [null,{},{...empty,has_more:true},{...empty,has_more:'false'},{
 }
 assert.deepEqual(await clearance(async path=>path.endsWith('skip=0')?snapshot([other],true):snapshot([{...other,id:'disp_C',payment_id:'pay_me'}]),10,'pay_me'),{hold:'disp_C'});
 globalThis.fetch=async(url,options)=>{
+ if(url.endsWith('/auth/v1/user')){
+  const who=options.headers.Authorization.split(' ')[1];
+  if(!['a','b'].includes(who))return Response.json({},{status:401});
+  return Response.json({id:who.repeat(8)+'-0000-4000-8000-000000000099',email:'fixture@example.invalid',email_confirmed_at:'verified'});
+ }
  const path=url.split('/v1/')[1];
  if(path.startsWith('disputes?')){
   assert.equal(options.method,'GET');
@@ -45,6 +52,14 @@ globalThis.fetch=async(url,options)=>{
  if(path==='payments/'+payment.id)return Response.json(payment);
  throw Error();
 };
+const member=(data,who='a',source=origin)=>accounts({
+ env:{...env,SELLER_ACCOUNTS:'v1'},
+ request:new Request(origin+'/api/account',{method:'POST',headers:{origin:source,'Content-Type':'application/json',cookie:'__Host-eq-access='+who},body:JSON.stringify(data)})
+});
+assert.equal((await member({action:'me'},'invalid')).status,401);
+assert.equal((await member({action:'save'},'a','https://example.invalid')).status,403);
+assert.equal((await member({action:'save',name:'QA',margin:100,currency:'CAD'})).status,400);
+assert.equal((await member({action:'start'})).status,400);
 const call=(data,host=origin,vars=env,handler=onRequest)=>handler({env:vars,request:new Request(host+'/api/planner',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(data)})});
 assert.equal((await call({},'https://preview.pages.dev')).status,404);
 assert.equal((await call({},origin,{...env,RAZORPAY_LIVE_KEY_ID:'rzp_test_invalid'})).status,403);
@@ -90,7 +105,13 @@ for(const currency of ['INR','USD'])for(const term of [30,90]){
  assert.equal((await call({...exp,input:{...exp.input,labels:['fixture']}})).status,400);
  assert.equal((await call({...restore,metadata:'fixture'})).status,400);
  assert.equal((await call({...request,plan:term===30?'planner-in90-v1':'planner-in30-v1'})).status,409);
+ assert.equal((await member({action:'unlink'})).status,200);
+ assert.equal((await member({action:'link',code})).status,200);
+ assert.equal((await member({action:'link',code},'b')).status,409);
+ assert.equal((await member({action:'restore',code,owner:'a'},'b')).status,404);
+ assert.deepEqual(await (await member({action:'restore'})).json(),active);
  const first=await (await call(exp,origin,env,onRequest)).json();
+ assert.deepEqual(await (await member({action:'export',input:exp.input})).json(),first);
  assert.equal(first.table[1][6],'450.00');
  assert.equal(first.table[1][9],'1050.00');
  for(let i=0;i<2;i++)assert.equal((await (await call(exp)).json()).remaining,term-1);
@@ -112,6 +133,7 @@ for(const currency of ['INR','USD'])for(const term of [30,90]){
   assert.equal((await notify(kind)).status,204);
  }
  disputes=[];assert.equal((await call(exp)).status,409);
+ assert.equal((await member({action:'restore'})).status,409);
  disputes=[other,{id:'disp_A',payment_id:payment.id,status:'won'},{id:'disp_C',payment_id:payment.id,status:'lost'}];
  assert.equal((await call(exp)).status,409);
  disputes.pop();
@@ -129,6 +151,7 @@ for(const currency of ['INR','USD'])for(const term of [30,90]){
  }
  payment.amount_refunded=payment.amount;
  assert.equal((await call(exp)).status,403);
+ assert.notEqual((await member({action:'restore'})).status,200);
  assert.equal((await notify()).status,204);
  assert.equal((await call(restore)).status,404);
 }

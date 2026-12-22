@@ -17,7 +17,7 @@ async function parse(request){
 async function digest(value){
  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(value))),x=>x.toString(16).padStart(2,'0')).join('');
 }
-export async function handlePlanner({request,env},release={}){
+export async function handlePlanner({request,env},release={},linked=null){
  const id=env.RAZORPAY_LIVE_KEY_ID,secret=env.RAZORPAY_LIVE_KEY_SECRET,db=env.PLANNER_DB;
  if(new URL(request.url).origin!==origin)return reply(404);
  const ready=!!db&&/^rzp_live_[A-Za-z0-9]+$/.test(id)&&secret?.length>=12;
@@ -38,13 +38,15 @@ export async function handlePlanner({request,env},release={}){
  }
  if(!ready||request.method!=='POST'||request.headers.get('origin')!==origin||request.headers.get('content-type')!=='application/json')return reply(403);
  const b=await parse(request).catch(()=>null);
- if(typeof b?.code!=='string'||!/^[a-f0-9]{64}$/.test(b.code)||!['start','restore','export','verify'].includes(b.action))return reply(400);
+ if(linked){
+  if(!['restore','export'].includes(b?.action)||'code' in b)return reply(400);
+ }else if(typeof b?.code!=='string'||!/^[a-f0-9]{64}$/.test(b.code)||!['start','restore','export','verify'].includes(b.action))return reply(400);
  // Accept only the documented fields. Never persist raw report data or customer labels.
  const keys={restore:[],verify:['payment','signature'],start:['plan'],export:['input']}[b.action];
  if(Object.keys(b).some(k=>!['code','action',...keys].includes(k)))return reply(400);
  if(b.action==='export'&&(!b.input||typeof b.input!=='object'||Array.isArray(b.input)||
    Object.keys(b.input).some(k=>!['rows','unit','rate','margin','discount'].includes(k))))return reply(400,{status:'invalid'});
- const account=await digest('planner-v1:'+b.code);
+ const account=linked?.account??await digest('planner-v1:'+b.code);
  const now=Math.floor(Date.now()/1000);
  async function gateway(path,body){
   const r=await fetch('https://api.razorpay.com/v1/'+path,{method:body?'POST':'GET',headers:{authorization:'Basic '+btoa(id+':'+secret),'Content-Type':'application/json'},signal:AbortSignal.timeout(12000),redirect:'manual',body:body?JSON.stringify(body):undefined});
@@ -62,6 +64,7 @@ export async function handlePlanner({request,env},release={}){
   await closeExpired(db,account,now);
   const current=()=>db.prepare("SELECT order_id AS id,account,plan,state,payment,started FROM pass_orders WHERE account=? AND state IN ('pending','active','review')").bind(account).first();
   let order=await current(),preflight=false;
+  if(linked&&linked.order_id!==order?.id)return reply(403);
   if(order?.state==='review'&&!order.payment)return reply(409,{status:'review'});
   if(!order){
    if(b.action!=='start')return reply(404);
