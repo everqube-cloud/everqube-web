@@ -1,7 +1,7 @@
 <!doctype html><meta name="robots" content="noindex"><style>body{margin:0}iframe{border:none;vertical-align:top}#status{font:14px sans-serif}</style><div id="status">Checking</div><script>
 (async()=>{
 let errors=[],count=0;
-for(const path of ['/','/pricing/','/sale-planner/','/tools/discount/','/contact/']){
+for(const path of ['/', '/security/', '/about/', '/pricing/', '/contact/', '/sale-planner/', '/seller-ai/', '/terms/', '/privacy/', '/guides/ca/', '/guides/us/', '/guides/uk/', '/tools/discount/', '/tools/selling-price/', '/tools/break-even/', '/tools/wholesale/', '/tools/roas/', '/tools/cod-profit/', '/tools/reorder/']){
 const page=(await (await fetch(path)).text()).replaceAll('href="./','href="'+path).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'');
 for(const w of [353,320,360,390,430,768,960,1024,1440]){
 let f=document.createElement('iframe');f.width=w;f.height=850;let ready=new Promise(r=>f.onload=r);f.srcdoc=page;document.body.append(f);await ready;
