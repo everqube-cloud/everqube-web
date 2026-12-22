@@ -7,21 +7,21 @@
 main .band{margin:26px 0}
 #report article>div{min-width:0}
 section,article{padding:22px;border:1px solid #d8e4dc;background:white;border-radius:18px;margin:18px 0}
-article{background:#0e4038;color:white;display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
-article b{display:block;color:#aff3ca;font-size:clamp(22px,3vw,36px);overflow-wrap:anywhere}
-article small{color:#def3ec}
+article{background:#172758;color:white;display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+article b{display:block;color:#ffce97;font-size:clamp(22px,3vw,36px);overflow-wrap:anywhere}
+article small{color:#e4ebff}
 label{flex:1;min-width:135px;font-weight:600;font-size:14px}
 input,textarea,select,button{font:inherit;background:white;border:1px solid #b3c7bd;border-radius:8px;padding:10px;color:inherit}
 input,textarea{width:100%;margin:6px 0}
-textarea{white-space:pre;font:14px/1.5 monospace;resize:vertical;background:#f8faf7}
+textarea{white-space:pre;font:14px/1.5 monospace;resize:vertical;background:#f7f8fe}
 button,summary{cursor:pointer;font-weight:650}
-button{background:#00765d;border:none;color:white}
-button.secondary{color:#006b54;background:#e4f2ec}
+button{background:#304bc8;border:none;color:white}
+button.secondary{color:#20318c;background:#e6ecff}
 table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums;text-align:right}
 th,td{padding:13px 9px;border-bottom:1px solid #dbe5df;white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
-th{color:#516961}
-td:last-child{font-weight:700;color:#00765d}
+th{color:#465474}
+td:last-child{font-weight:700;color:#304bc8}
 tr.warn td:last-child,#error{color:#aa4025}
 .scroll{overflow:auto}
 #error{font-weight:650}
@@ -41,8 +41,8 @@ th,td{padding:5px;white-space:normal;overflow-wrap:anywhere}
 .scroll{overflow:visible}
 }
 #choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
-#choices button{display:grid;text-align:left;gap:7px;background:#f2f7f5;color:#164039;border:2px solid #dbe9e4}
-#choices button[aria-pressed=true],#choices button:hover{border-color:#00806a;background:#def6eb}
+#choices button{display:grid;text-align:left;gap:7px;background:#f7f8fe;color:#15234a;border:2px solid #d9dfef}
+#choices button[aria-pressed=true],#choices button:hover{border-color:#304bc8;background:#e6ecff}
 #choices strong{font-size:24px}
 #choices span{font-size:14px;overflow-wrap:anywhere}
 #names,#options{max-width:540px;overflow-wrap:anywhere}

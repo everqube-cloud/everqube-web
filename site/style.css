@@ -76,7 +76,7 @@ header nav.wrap .cta{display:inline-flex;align-items:center;position:static;min-
 .wide-links{display:flex;flex-wrap:wrap;gap:22px;align-items:center}
 header nav.wrap :is(.wide-links,.compact) a{display:flex;align-items:center;min-height:44px;font-weight:600;font-size:14px;color:var(--ink)}
 header nav.wrap :is(.wide-links,.compact) a:hover{color:var(--green);text-decoration:underline}
-.compact{display:none}
+.compact{display:none;margin:0}
 @media(max-width:960px){
  header nav.wrap{min-height:64px;gap:8px;padding:9px 0}
  .wide-links{display:none}
@@ -88,6 +88,7 @@ header nav.wrap :is(.wide-links,.compact) a:hover{color:var(--green);text-decora
  .compact summary::-webkit-details-marker{display:none}
  .compact[open] summary{background:#e6ecff}
  .compact[open]{display:contents}
+ .compact[open]::details-content{flex:1 0 100%;width:100%}
  .compact div{flex:1 0 100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr));border-top:1px solid var(--line);padding-top:6px}
 }
 @media(max-width:365px){

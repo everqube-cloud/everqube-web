@@ -11,10 +11,10 @@ if(d.documentElement.scrollWidth>w)errors.push([path,w,'scroll',d.documentElemen
 if(b(a).right>b(t).left||b(a).bottom<b(t).top||b(q('nav')).height>85)errors.push([path,w,'brand']);
 if(w<=960){
  if(b(t).right>b(s).left||!b(s).width)errors.push([path,w,'menu']);
- s.click();if(b(q('.compact a')).top<b(t).bottom||b(q('.compact a')).height<42||d.documentElement.scrollWidth>w)errors.push([path,w,'open']);
+ s.click();if(b(q('.compact a')).top<b(t).bottom||b(q('.compact a')).height<42||d.documentElement.scrollWidth>w)errors.push([path,w,'open',b(q('.compact a')).top,b(t).bottom,b(q('.compact a')).height,d.documentElement.scrollWidth]);
  s.click();if(m.open)errors.push([path,w,'close']);
 }
-if(path!=='/'||![353,390,1440].includes(w))f.remove();count++;
+if(path!=='/'||![353,768,1440].includes(w))f.remove();count++;
 }
 document.getElementById('status').textContent=count+' checks '+JSON.stringify(errors)
 }
