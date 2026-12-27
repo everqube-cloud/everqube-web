@@ -1,0 +1,4 @@
+sku,price,cost,fee_percent,minutes,units
+Print - $8 postage,40,16,10,12,1
+Print - $10 postage,40,18,10,12,1
+Print - $12 postage,40,20,10,12,1

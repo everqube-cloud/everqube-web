@@ -30,6 +30,19 @@ for(const [market,currency] of [['ca','CAD'],['uk','GBP'],['us','USD'],['unknown
  els.report.focus=()=>{};
 
  assert(els.proInvite.hidden);
+ if(market==='ca'){
+  assert(read('guides/ca/index.html').includes('href="/sale-planner/?market=ca"'));
+  assert.equal(els.template.href,'./prints-ca.csv');
+  const csv=read('sale-planner/prints-ca.csv').trim();
+  assert.equal(els.source.value,csv);
+  assert.equal(els.count.textContent,'1 / 3');
+  assert.equal(els.total.textContent,'17.40');
+  els.discount.value='10';els.run.onclick();
+  assert.equal(els.count.textContent,'3 / 3');
+  els.reset.onclick();
+  assert.equal(els.total.textContent,'17.40');
+  assert.equal(els.source.value,csv);
+ }
  els.source.value=data.source.replace('Soy candle','Private SKU');
  for(const unit of ['USD','INR','GBP','ZAR','CAD','EUR']){
   els.unit.value=unit;
