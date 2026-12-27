@@ -12,8 +12,18 @@ for(const [k,expected] of [['us',['US$20.67','13.87%','US$1.78']],['uk',['£28.0
 }
 for(const privacy of [true,false]){
  const calls=[],listeners={},box={addEventListener:(n,f)=>listeners[n]=f};
- const document={querySelector:()=>box,getElementById:k=>({source:{value:'Private',defaultValue:'example'},report:{hidden:false},compose:box,topic:{value:'Sale Planner availability'},note:{value:'Private'}})[k]};
+ const links=Array.from({length:5},(_,i)=>({
+  href:i===4?'/pricing/':'/pro/?currency='+(i<2?'INR':'USD')+'&days='+(i%2?90:30),
+  getAttribute(){return this.href},addEventListener:(name,f)=>listeners['offer'+i]=f
+ }));
+ const document={querySelectorAll:s=>{assert(s.includes('#proNotify')&&s.includes('a[href^="/pro/?currency="]'));return links},getElementById:k=>({source:{value:'Private',defaultValue:'example'},report:{hidden:false},compose:box,topic:{value:'Sale Planner availability'},note:{value:'Private'}})[k]};
  vm.runInNewContext(read('signals/count.js'),{location:{origin:'https://everqube.com'},navigator:{globalPrivacyControl:privacy},document,MutationObserver:class{constructor(f){listeners.compute=f}observe(){}},fetch:(path,opt)=>{assert.equal(opt.credentials,'omit');assert.equal(opt.referrerPolicy,'no-referrer');assert(!opt.body);calls.push(path);return Promise.resolve()}});
+ if(!privacy){
+  for(let i=0;i<5;i++)assert.equal(typeof listeners['offer'+i],'function');
+  listeners.offer4();assert.deepEqual(calls,[]);
+  links[4].href='/pro/?currency=USD&days=30';listeners.offer4();
+  assert.deepEqual(calls,['/signals/interest.txt']);
+ }
  for(const f of Object.values(listeners)){f();f()}
  assert.deepEqual(calls,privacy?[]:['/signals/interest.txt','/signals/custom.txt','/signals/draft.txt']);
  calls.forEach(path=>assert.equal(read(path.slice(1)).trim(),'ok'))
