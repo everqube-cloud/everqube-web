@@ -23,8 +23,8 @@ function pick(){return '<div class="row noprint"><select id="topic" aria-label="
 function levelSelect(){return '<select id="level" aria-label="Experience level">'+levels.map((x,i)=>'<option value="'+i+'" '+(i===level?'selected':'')+'>'+x+'</option>').join('')+'</select>'}
 function bind(refresh){if($('topic'))$('topic').onchange=e=>{id=e.target.value;refresh()};$('level').onchange=e=>{level=+e.target.value;refresh()}}
 function home(){
- view(`${routine()}<div class="row"><a class="btn" href="#mock">Try a role-based mock →</a><a class="btn lock" href="#premium">Advanced cases · Paid</a></div><div class="bar"><h2>Browse topics</h2><input type="search" id="search" placeholder="Search Java, SQL, testing…" aria-label="Search topics"></div>
- <div class="row"><select id="group" aria-label="Category">${['All',...new Set(catalog.map(t=>t[1]))].map(x=>'<option value="'+x+'">'+(x==='All'?'All categories':x)+'</option>').join('')}</select>${levelSelect()}</div><small id="count" role="status"></small><div class="grid" id="cards"></div><small>Daily progress and best scores stay in this browser when storage is available. Interview drafts and résumés clear on reload.</small> <button id="clear">Clear progress</button>`);
+ view(`${routine()}<div class="row"><a class="btn primary" href="#guide/dsa">Video lessons · Hinglish & more</a><a class="btn" href="#mock">Try a role-based mock →</a><a class="btn lock" href="#premium">Advanced cases · Paid</a></div><div class="bar"><h2>Browse topics</h2><input type="search" id="search" placeholder="Search Java, SQL, testing…" aria-label="Search topics"></div>
+ <div class="row"><select id="group" aria-label="Category">${['All',...new Set(catalog.map(t=>t[1]))].map(x=>'<option value="'+x+'">'+(x==='All'?'All categories':x)+'</option>').join('')}</select>${levelSelect()}</div><small id="count" role="status"></small><div class="grid" id="cards"></div><small>Daily progress and best scores stay in this browser when storage is available. Interview drafts and resumes clear on reload.</small> <button id="clear">Clear progress</button>`);
  $('search').value=query;$('group').value=filter;
  function draw(){
  const matches=catalog.filter(t=>(filter==='All'||filter===t[1])&&(query.trim().toLowerCase()==='go'?t[0]==='go':t.join(' ').toLowerCase().includes(query.trim().toLowerCase())));
@@ -35,12 +35,12 @@ function home(){
 }
 function topic(){
  const t=find(id);
- view(`<div class="narrow"><a href="#home">← Topics</a><div class="bar"><h1>${t[2]}</h1>${levelSelect()}</div><div class="box"><div class="tag">${levels[level]} · ${mark(id,level)}</div><h2>Three-question check</h2><p>${t.slice(3).join(' · ')}</p><button class="primary" id="quiz">Start untimed quiz</button> <a class="btn" href="#notes">Read notes</a> <a class="btn lock" href="#premium">Tricky cases · Paid</a></div><div class="box"><div class="tag">Interview rehearsal</div><h2>${esc(bank[id][level][0][0])}</h2><p>Write your answer or practise aloud, then compare it with a checklist.</p><a class="btn" href="#oral">Practise answering →</a></div><a href="#mock">Take a timed mock across four technologies →</a></div>`);bind(topic);$('quiz').onclick=()=>start([id],false)
+ view(`<div class="narrow"><a href="#home">← Topics</a><div class="bar"><h1>${t[2]}</h1>${levelSelect()}</div><div class="box"><div class="tag">${levels[level]} · ${mark(id,level)}</div><h2>Three-question check</h2><p>${t.slice(3).join(' · ')}</p><button class="primary" id="quiz">Start untimed quiz</button> <a class="btn" href="#guide/${id}">Study guide & video</a> <a class="btn" href="#notes">Read notes</a> <a class="btn lock" href="#premium">Tricky cases · Paid</a></div><div class="box"><div class="tag">Interview rehearsal</div><h2>${esc(bank[id][level][0][0])}</h2><p>Write your answer or practise aloud, then compare it with a checklist.</p><a class="btn" href="#oral">Practise answering →</a></div><a href="#mock">Take a timed mock across four technologies →</a></div>`);bind(topic);$('quiz').onclick=()=>start([id],false)
 }
 function notes(){notebook()}
 function oral(){
  const item=bank[id][level][0],key=id+level;
- view(`<div class="narrow"><div class="tag">Mock interview · Self-review</div><h1>Talk through a decision</h1>${pick()}<div class="box"><h2>${esc(item[0])}</h2><label>Your answer<textarea id="answer" rows="7" placeholder="Describe the situation, your decision and how you would verify it."></textarea></label><small>Use fictional details. Drafts stay in memory until reload.</small></div><details><summary>Compare your answer</summary><p>${esc(item[1])}</p><p>Follow-up: What would go wrong with the simplest alternative? Give a concrete example.</p></details><div class="row"><a href="#notes">Review notes</a><a href="#resume">Build your résumé</a></div></div>`);bind(oral);
+ view(`<div class="narrow"><div class="tag">Mock interview · Self-review</div><h1>Talk through a decision</h1>${pick()}<div class="box"><h2>${esc(item[0])}</h2><label>Your answer<textarea id="answer" rows="7" placeholder="Describe the situation, your decision and how you would verify it."></textarea></label><small>Use fictional details. Drafts stay in memory until reload.</small></div><details><summary>Compare your answer</summary><p>${esc(item[1])}</p><p>Follow-up: What would go wrong with the simplest alternative? Give a concrete example.</p></details><div class="row"><a href="#notes">Review notes</a><a href="#resume">Build your resume</a></div></div>`);bind(oral);
  $('answer').value=answers[key]||'';$('answer').oninput=e=>answers[key]=e.target.value
 }
 function mock(){
@@ -85,6 +85,7 @@ function route(){clearInterval(clock);session=null;const [page,key]=location.has
   if(key==='solve')return start([id],false);
   return notes()
  }
+ if(page==='guide'){if(find(key))id=key;return studyGuide()}
  if(page==='premium')return premium();
  if(page==='english')return communication();
  if(page==='resume')return resume();if(page==='notes')return notes();if(page==='mock')return mock();if(page==='oral')return oral();home()

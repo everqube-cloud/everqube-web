@@ -53,21 +53,35 @@ function premium(){
  }
  $('openCase').onclick=open
 }
+let layout=0;
+const layouts=[
+ ['Classic','Balanced, experience first','classic',[3,5,4,8,6,7]],
+ ['Graduate','Education and projects first','grad',[6,8,4,5,7,3]],
+ ['Engineer','Skills and technical projects first','engineer',[4,8,5,3,7,6]],
+ ['Lead','Summary and experience first','lead',[3,5,8,7,4,6]]
+];
 function builder(){
  const fields=['Full name','Role or headline','Email · phone · portfolio','Professional summary','Technical skills','Experience','Education','Certifications'];
  const labels=['Project name','Your role and dates','Technologies','Problem and your contribution','Result and evidence'];
  const input=(label,area)=>'<label>'+label+(area?'<textarea rows="3"></textarea>':'<input>')+'</label>';
- view(`<div class="bar"><h1>Résumé studio</h1><button id="expand">Expand preview</button></div><p>Live preview · Local to this tab. No autosave. Reloading clears your draft. Paid downloads are closed in this preview.</p>
+ view(`<div class="bar"><h1>Resume studio</h1><button id="expand">Expand preview</button></div><p>Live preview · Local to this tab. No autosave. Reloading clears your draft. Paid downloads are closed in this preview.</p>
+ <div class="templates" role="group" aria-label="Resume templates">${layouts.map(([name,hint,style],i)=>`<button data-design="${i}" aria-pressed="${i===layout}"><span aria-hidden="true" class="mini ${style}"><i></i><i></i><i></i></span><strong>${name}</strong><small>${hint}</small></button>`).join('')}</div>
+ <small>All templates include a free live preview. Every download requires a paid Prep pass.</small>
  <div class="resume"><form autocomplete="off"><div id="personal">${fields.map((f,i)=>input(f,i>2)).join('')}</div>
  <h2>Projects</h2><small>Use a real example. State your decision and the outcome you can defend.</small><div id="projects"></div>
- <button type="button" id="add">+ Add project</button><div class="row"><button type="button" id="print" class="primary">Download résumé · Paid</button><button type="button" id="erase">Clear draft</button></div><div id="paidMessage" role="status"></div></form>
- <section class="sheet" id="sheet" aria-label="Live résumé preview"></section></div>`);
+ <button type="button" id="add">+ Add project</button><div class="row"><button type="button" id="print" class="primary">Download resume · Paid</button><button type="button" id="erase">Clear draft</button></div><div id="paidMessage" role="status"></div></form>
+ <section class="sheet" id="sheet" aria-label="Live resume preview"></section></div>`);
  const form=main.querySelector('form');form.onsubmit=e=>e.preventDefault();
  const para=v=>v?.trim()?'<p>'+esc(v)+'</p>':'';
  function draw(which){
   const part=i=>draft[i]?.trim()?'<h3>'+fields[i]+'</h3>'+para(draft[i]):'';
   const list=projects.map((p,i)=>Object.values(p).some(x=>x.trim())?`<div id="pr${i}"><h4>${esc(p[0]||'Project '+(i+1))}</h4>${para([p[1],p[2]].filter(Boolean).join(' · '))}${para(p[3])}${para(p[4])}</div>`:'').join('');
-  $('sheet').innerHTML=((draft[0]?'<h2>'+esc(draft[0])+'</h2>':'')+para(draft[1])+para(draft[2])+part(3)+part(4)+part(5)+(list?'<h3>Projects</h3>'+list:'')+part(6)+part(7))||'Your résumé preview will appear here.';
+  const projectBlock=list?'<h3>Projects</h3>'+list:'';
+  const sheet=$('sheet');
+  sheet.dataset.layout=layouts[layout][2];
+  const content=(draft[0]?'<h2>'+esc(draft[0])+'</h2>':'')+para(draft[1])+para(draft[2])+layouts[layout][3].map(i=>i===8?projectBlock:part(i)).join('');
+  const sample=['','','','Builds accessible tools for small businesses.','Java · SQL · Git','Developer intern · Tested import failures and added retry checks.','BSc Computer Science · 2026','',''];
+  sheet.innerHTML=content||'<small>Sample · Start typing to replace</small><h2>Sam Kapoor</h2><p>Software Developer</p>'+layouts[layout][3].map(i=>i===8?'<h3>Projects</h3><h4>Stock tracker</h4><p>Detected duplicate imports using a unique order key.</p>':sample[i]?'<h3>'+fields[i]+'</h3>'+para(sample[i]):'').join('');
   const el=$('pr'+which);if(el)$('sheet').scrollTop=el.offsetTop-$('sheet').offsetTop-20
  }
  function edit(){
@@ -81,8 +95,11 @@ function builder(){
  $('expand').onclick=()=>{const big=$('sheet').classList.toggle('expanded');$('expand').textContent=big?'Compact preview':'Expand preview';if(big)$('sheet').scrollIntoView({block:'start'})};
  $('add').onclick=()=>{projects.push({});edit();$('projects').lastElementChild.querySelector('input').focus()};
  $('personal').querySelectorAll('input,textarea').forEach((e,i)=>{e.value=draft[i]||'';e.oninput=()=>{draft[i]=e.value;draw();$('sheet').scrollTop=i>5?$('sheet').scrollHeight:0}});
+ main.querySelectorAll('[data-design]').forEach((btn,i)=>btn.onclick=()=>{
+  layout=i;main.querySelectorAll('[data-design]').forEach((el,j)=>el.setAttribute('aria-pressed',i===j));draw();$('sheet').scrollTop=0
+ });
  edit();draw();
- $('erase').onclick=()=>{if(confirm('Clear all résumé fields and projects?')){projects=[{}];draft={};builder()}};
+ $('erase').onclick=()=>{if(confirm('Clear all resume fields and projects?')){projects=[{}];draft={};builder()}};
  $('print').onclick=()=>{if(!draft[0]?.trim()||!draft[2]?.trim())$('paidMessage').textContent='Add your name and contact details first.';else paidExport('resume')}
 }
 window.addEventListener('pagehide',()=>{pass='';silence();$('case')?.replaceChildren()});
