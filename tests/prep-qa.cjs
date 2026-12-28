@@ -19,7 +19,16 @@ for(const width of [360,1280]){
  await click('a[href="#mock"]');await click('[data-role="1"]');await fit();await p.clock.fastForward(721000);await p.waitForSelector('#again');a.match(await p.innerText('h1'),/0 \/ 12/);await fit()
  await goto('topic/sql');await click('a[href="#oral"]');await p.fill('#answer','<b>test</b>');await click('summary');await fit()
  await click('nav a[href="#resume"]');await p.waitForSelector('#sheet');await fit();let inputs=p.locator('form input');await inputs.nth(0).fill('Sam Example');await inputs.nth(2).fill('sam@example.org');await p.locator('form textarea').first().fill('<test> example');a.equal(await p.locator('#sheet test').count(),0)
- await p.pdf({path:require('node:os').tmpdir()+'/eqprep-resume.pdf',format:'A4'});await p.reload();a.equal(await p.locator('form input').first().inputValue(),'');console.log('passed',width)
+ await p.fill('#projects input:first-of-type >> nth=0','First')
+ await click('#add');await p.locator('fieldset').last().locator('input').first().fill('<img src=x>')
+ await click('[data-up]:enabled');a.equal(await p.innerText('#pr0 h4'),'<img src=x>');a.equal(await p.locator('#sheet img').count(),0);await fit()
+ p.once('dialog',d=>d.accept());await click('[data-remove]');a.equal(await p.innerText('#pr0 h4'),'First')
+ await click('#print');await p.waitForSelector('#paidMessage.fail')
+ await p.pdf({path:require('node:os').tmpdir()+'/eqprep-resume.pdf',format:'A4'});await p.reload();a.equal(await p.locator('form input').first().inputValue(),'');await goto('english');await click('#long');await fit();await click('[data-say]');await p.fill('#practice','I reduced queue time by ten seconds.');await click('#done')
+ await goto('home');await p.reload();await p.waitForSelector('.daily');a.match(await p.innerText('.daily'),/3\/3 complete/i)
+ await click('a[href="#daily/read"]');await click('#long');await p.waitForSelector('.paper');await fit();await click('#brief');await click('#print');await p.waitForSelector('#paidMessage.fail')
+ await goto('premium');await click('#openCase');await p.waitForSelector('#paidMessage.fail');await fit()
+ console.log('passed',width)
 }
 a.deepEqual(errs,[])
 }finally{await b.close()}
