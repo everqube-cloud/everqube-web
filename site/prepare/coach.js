@@ -21,7 +21,7 @@ function routine(){
  const d=dayKey(),v=log[d]||0;let streak=0;
  for(let i=log[d]===7?d:d-1;log[i]===7;i--)streak++;
  const k=catalog[d%catalog.length],done=[1,2,4].filter(b=>v&b).length;
- return `<section class="daily"><div><div class="tag">Today's practice · ${done}/3 complete</div><h1>${done===3?'That’s a wrap.':'One topic. Three steps.'}</h1><p>${done===3?'Come back tomorrow for another topic, or explore a mock interview now.':'Today’s pick is '+k[2]+'. Any topic counts. Finish all three steps to build your streak.'}</p>
+ return `<section class="daily"><div><div class="tag">Today's practice · ${done}/3 complete</div><h2>${done===3?'That’s a wrap.':'One topic. Three steps.'}</h2><p>${done===3?'Come back tomorrow for another topic, or explore a mock interview now.':'Today’s pick is '+k[2]+'. Any topic counts. Finish all three steps to build your streak.'}</p>
  <div class="steps">${[['read','Read notes'],['solve','Finish a quiz'],['speak','Practise English']].map(([r,name],i)=>`<a class="btn" href="#daily/${r}">${v&(1<<i)?'✓ ':i+1+'. '}${name}</a>`).join('')}</div></div>
  <aside><b>${streak} day${streak===1?'':'s'} in a row</b><div class="week">${Array.from({length:7},(_,i)=>{const n=d+i-6;return '<span class="'+(log[n]===7?'full':log[n]?'some':'')+'" title="'+new Date(n*86400000).toISOString().slice(0,10)+'">'+['S','M','T','W','T','F','S'][new Date(n*86400000).getUTCDay()]+'</span>'}).join('')}</div><small>Last seven days · on this device</small></aside></section>`
 }

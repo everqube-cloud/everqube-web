@@ -23,7 +23,7 @@ function pick(){return '<div class="row noprint"><select id="topic" aria-label="
 function levelSelect(){return '<select id="level" aria-label="Experience level">'+levels.map((x,i)=>'<option value="'+i+'" '+(i===level?'selected':'')+'>'+x+'</option>').join('')+'</select>'}
 function bind(refresh){if($('topic'))$('topic').onchange=e=>{id=e.target.value;refresh()};$('level').onchange=e=>{level=+e.target.value;refresh()}}
 function home(){
- view(`${routine()}<div class="row"><a class="btn primary" href="#guide/dsa">Video lessons · Hinglish & more</a><a class="btn" href="#oral">Interview follow-ups →</a><a class="btn" href="#mock">Try a role-based mock →</a><a class="btn lock" href="#premium">Advanced cases · Paid</a></div><div class="bar"><h2>Browse topics</h2><input type="search" id="search" placeholder="Search Java, SQL, testing…" aria-label="Search topics"></div>
+ view(`${pathHome()}${routine()}<div class="row"><a class="btn primary" href="#guide/dsa">Video lessons · Hinglish & more</a><a class="btn" href="#oral">Interview follow-ups →</a><a class="btn" href="#mock">Try a role-based mock →</a><a class="btn lock" href="#premium">Advanced cases · Paid</a></div><div class="bar"><h2>Developer tools and interview practice</h2><input type="search" id="search" placeholder="Search Java, SQL, testing…" aria-label="Search topics"></div>
  <div class="row"><select id="group" aria-label="Category">${['All',...new Set(catalog.map(t=>t[1]))].map(x=>'<option value="'+x+'">'+(x==='All'?'All categories':x)+'</option>').join('')}</select>${levelSelect()}</div><small id="count" role="status"></small><div class="grid" id="cards"></div><small>Daily progress and best scores stay in this browser when storage is available. Interview drafts and resumes clear on reload.</small> <button id="clear">Clear progress</button>`);
  $('search').value=query;$('group').value=filter;
  function draw(){
@@ -31,7 +31,7 @@ function home(){
  $('count').textContent=matches.length+' topics · '+['Core concepts','Applied scenarios','Trade-offs and failure modes'][level];
  $('cards').innerHTML=matches.map(t=>`<a class="tile" href="#topic/${t[0]}"><div class="row" style="margin:0"><span class="icon">${icons[catalog.indexOf(t)]}</span><small>${t[1]}</small></div><h3>${t[2]}</h3><p>${t.slice(3).join(' · ')}</p><b>${mark(t[0],level)} →</b></a>`).join('')||'<p>No matching topic. Try another category or clear your search.</p>'}
  $('search').oninput=e=>{query=e.target.value;draw()};$('group').onchange=e=>{filter=e.target.value;draw()};bind(draw);draw();
- $('clear').onclick=()=>{if(confirm('Clear your daily streak and saved practice scores on this device?')){scores={};log={};try{localStorage.removeItem('eq-prep-days');localStorage.removeItem('eq-prep-v1')}catch{}home()}}
+ $('clear').onclick=()=>{if(confirm('Clear your skills lab, daily streak and saved practice scores on this device?')){scores={};log={};passed.clear();try{localStorage.removeItem('prep-paths');localStorage.removeItem('eq-prep-days');localStorage.removeItem('eq-prep-v1')}catch{}home()}}
 }
 function topic(){
  const t=find(id);
@@ -73,6 +73,8 @@ function finish(expired){
 function resume(){builder()}
 function route(){clearInterval(clock);session=null;const [page,key]=location.hash.slice(1).split('/');
  document.querySelectorAll('nav a').forEach(a=>{if(a.hash==='#'+(page||'home'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ if(page==='path')return pathLesson(key);
+ if(page==='credentials')return credentials();
  if(page==='topic'&&find(key)){id=key;return topic()}
  if(page==='daily'){
   id=catalog[dayKey()%catalog.length][0];

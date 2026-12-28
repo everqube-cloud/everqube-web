@@ -35,3 +35,19 @@ nav{gap:18px}.daily{background:#142d39;color:white;border-radius:24px;padding:38
 @media(max-width:760px){.templates{grid-template-columns:1fr 1fr}.guideGrid{grid-template-columns:1fr}.templates button{padding:10px}.templates small{font-size:13px}}
 
 .reviewCheck{display:flex;align-items:center;gap:10px;padding:8px 0}.reviewCheck input{width:20px;height:20px;flex-shrink:0;accent-color:#5142cd}#challenge{padding-top:10px}#probe:focus{outline:none}
+.pathHero{background:#22204b;color:white;display:grid;grid-template-columns:2fr 1fr;gap:28px;padding:4%;align-items:center;border-radius:22px}
+.pathHero .tag,.pathHero aside a{color:#abf3d6}
+.pathHero h1{font-size:clamp(30px,4vw,48px);max-width:17ch;margin:14px 0}
+.pathHero p{color:#e0dff7;max-width:58ch}
+.pathHero .btn{background:#adf4d7;color:#123b38;border:none;white-space:normal}
+.pathHero aside{background:#ffffff0d;padding:24px;border-radius:16px;border:1px solid #ffffff36}
+.pathHero strong{font-size:32px;display:block}
+.pathHero progress{width:100%;display:block;accent-color:#a1f6d4;margin:14px 0}
+.pathGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:32px}
+.pathGrid a{color:#505871;background:white;border:1px solid #dedfeb;border-radius:15px;padding:17px;text-decoration:none;font-size:15px}
+.pathGrid strong{display:block;color:#252249;font-size:19px;margin:4px 0}
+.pathGrid small{color:#5041c5;font-weight:bold}
+.pathGrid a:nth-child(n+6) small{color:#14695c}
+.pathGrid a:hover{border-color:#5142cd}
+@media(max-width:760px){.pathHero{grid-template-columns:1fr;padding:22px;gap:14px}.pathHero aside{padding:12px}.pathGrid{grid-template-columns:1fr 1fr}.pathGrid a{padding:12px}.pathGrid strong{font-size:16px}}
+@media(max-width:470px){.pathGrid{grid-template-columns:1fr}}
