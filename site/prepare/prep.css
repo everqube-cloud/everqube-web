@@ -33,3 +33,5 @@ nav{gap:18px}.daily{background:#142d39;color:white;border-radius:24px;padding:38
 .guideGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:18px 0}
 .guideGrid .box{margin:0}
 @media(max-width:760px){.templates{grid-template-columns:1fr 1fr}.guideGrid{grid-template-columns:1fr}.templates button{padding:10px}.templates small{font-size:13px}}
+
+.reviewCheck{display:flex;align-items:center;gap:10px;padding:8px 0}.reviewCheck input{width:20px;height:20px;flex-shrink:0;accent-color:#5142cd}#challenge{padding-top:10px}#probe:focus{outline:none}
