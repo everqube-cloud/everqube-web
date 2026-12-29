@@ -5,14 +5,27 @@ const languages=[
 ['दुकान का हिसाब','इस सौदे में कितना बचेगा?','उदाहरण देखें या अपने दाम भरें। खाता बनाने की ज़रूरत नहीं है।','एक सामान','थोक का सौदा','दाम तय करें','एक सामान की लागत कितनी है?','खरीदने या बनाने में लगी रकम डालें।','ग्राहक एक का कितना देगा?','मोलभाव के बाद का दाम भरें।','एक सामान पर कितना बचाना है?','रकम भरें, जैसे 50।','कितने सामान बेचेंगे?','इस सौदे में कुल कितने पीस हैं?','पैकिंग, डिलीवरी या दूसरे खर्च','पूरे सौदे का अतिरिक्त खर्च','सिर्फ़ अपना खर्च जोड़ें। खर्च नहीं है तो खाली छोड़ें।','उदाहरण','सभी रकम जाँच लें','साफ़ करें','उदाहरण देखें','मुद्रा','एक का बिक्री मूल्य','ग्राहक देगा','सामान की लागत','दूसरे खर्च','खर्च के बाद बचत','इस सौदे में घाटा','न बचत, न घाटा','खर्च निकालने के लिए कम से कम','प्रति पीस लें।','किराया, टैक्स, मज़दूरी और फ़ीस तभी शामिल हैं जब आपने इन्हें जोड़ा है।','दाम घटाकर देखें','वापस','नतीजा देखने के लिए लागत और दाम भरें।','0 से 1 करोड़ तक की रकम भरें। दशमलव के बाद दो अंक तक लिखें।','1 से 10,000 तक पूरी संख्या भरें।','अगला कदम','कई सामान का हिसाब करें','कैसे काम करता है','एक ही मुद्रा में हिसाब करें। मुद्रा बदलने पर रकम का रूपांतरण नहीं होता।','आपके आँकड़े इसी टैब में रहते हैं।','अपने दाम भरें','उदाहरण से शुरू करें','एक शर्ट 300 में खरीदी। ग्राहक 400 दे रहा है। दाम बदलकर देखें।','एक पर बचत','इतना कम','कुल रकम','पहला बदलाव करते ही उदाहरण बदल जाएगा।','अपनी तय बचत के लिए कम से कम इतना दाम रखें।','छूट का हिसाब','किराया निकालने के लिए कितने पीस बेचूँ?','नया माल कब मँगाऊँ?','दूसरा हिसाब करें','किसी से बात करें','संपर्क करें','खर्च जोड़ें','अतिरिक्त खर्च हटाएँ','पूरे सौदे में तय बचत','एक ही मुद्रा में हिसाब करें।','हर पीस पर बचत','हर पीस पर घाटा','दाम देखने के लिए लागत और तय बचत भरें।']];
 let lang=0,mode=0,currency='INR',sample=true;
 const drafts=[];
-const values=[['300','400','1',''],['250','350','50','1000'],['300','80','1','']];
+let example=0;
+const names=[['Shirt','Cupcake box','Mug'],['शर्ट','कपकेक बॉक्स','मग']];
+const storageKey=()=>mode*3+example;
+const presets=[[[300,400,1,''],[250,350,50,1000],[300,80,1,'']],[[180,300,1,20],[160,240,12,120],[180,60,1,20]],[[120,200,1,15],[110,155,24,240],[120,50,1,15]]];
+function selectExample(next){
+ drafts[storageKey()]={v:read(),sample};
+ example=next;
+ const draft=drafts[storageKey()];
+ sample=draft?.sample??true;
+ render(draft?.v||presets[example][mode]);
+ root.querySelector('[data-product][aria-pressed=true]').focus()
+}
+
 const $=i=>languages[lang][i];
 const money=n=>new Intl.NumberFormat(lang?'hi-IN':currency==='INR'?'en-IN':'en-US',{style:'currency',currency,minimumFractionDigits:n%100?2:0,maximumFractionDigits:2}).format(n/100);
-const field=(id,label,hint,val)=>`<label for="${id}">${$(label)}<input id="${id}" autocomplete="off" inputmode="${id==='qty'?'numeric':'decimal'}" maxlength="12" value="${val}"><small>${$(hint)}</small></label>`;
+const field=(id,label,hint,val)=>`<label for="${id}">${$(label)}<input id="${id}" autocomplete="off" inputmode="${id==='qty'?'numeric':'decimal'}" maxlength="12" value=""><small>${$(hint)}</small></label>`;
 function render(v){
  root.lang=lang?'hi':'en';
  root.innerHTML=`<div class="counterBar"><strong>${$(0)}</strong><div><button id="swap" lang="${lang?'en':'hi'}">${lang?'English':'हिन्दी'}</button><select aria-label="${$(21)}" id="unit">${['INR','USD','CAD','GBP','EUR','ZAR'].map(c=>'<option '+(currency===c?'selected':'')+'>'+c+'</option>').join('')}</select></div></div>
- <h1>${$(1)}</h1><p>${$(2)}</p>
+ <div class="introShop"><div><h1>${$(1)}</h1><p>${lang?'एक उदाहरण चुनें और दाम बदलकर देखें।':'Pick an example, then change the numbers to match your sale.'}</p></div><img src="/app/shop-0.webp" width="156" height="132" alt=""></div>
+ <div class="products">${names[lang].map((n,i)=>`<button data-product="${i}" aria-pressed="${i===example}"><img alt="" width="84" height="72" src="/app/shop-${i+1}.webp"><span>${n}</span></button>`).join('')}</div>
  <div class="modes">${[3,4,5].map((i,j)=>`<button data-mode="${j}" aria-pressed="${j===mode}">${$(i)}</button>`).join('')}</div>
  <div class="counterGrid"><div class="entry">
  <div class="counterBar"><b id="badge"></b><button id="reset">${$(sample?42:20)}</button></div>
@@ -23,16 +36,19 @@ function render(v){
  <div class="receipt" id="receipt"><div class="counterBar"><strong>EVERQUBE</strong><span>${currency}</span></div><div id="bill" role="status" aria-live="polite"></div></div></div>
  <details><summary>${$(39)}</summary><p>${lang?'ग्राहक से मिलने वाली रकम में से सामान और दूसरे खर्च घटाएँ। थोक में पूरे सौदे का खर्च एक बार ही जोड़ें। दाम तय करने के लिए लागत और अपनी बचत जोड़ें।':'Subtract your costs from what the buyer pays. For a bulk order, enter delivery once for the entire order. To set your price, add your costs and the amount you want to keep.'} ${$(40)}</p></details>
  <h2>${$(53)}</h2><div class="moreShop">${['/tools/discount/','/tools/break-even/','/tools/reorder/','/sale-planner/'].map((url,i)=>`<a href="${url}">${$([50,51,52,38][i])} →</a>`).join('')}</div>`;
- el('seeBill').onclick=()=>el('receipt').scrollIntoView({block:'center'});
+ ['buy','sell','qty','extra'].forEach((id,i)=>{if(el(id))el(id).value=v[i]});
+ root.querySelectorAll('[data-product]').forEach(b=>b.onclick=()=>selectExample(Number(b.dataset.product)));
+ el('badge').parentNode.before(el('seeBill'));
+ el('seeBill').onclick=()=>el('receipt').scrollIntoView({block:'start'});
  el('swap').onclick=()=>{lang=1-lang;render(read());el('swap').focus()};
  el('unit').onchange=e=>{currency=e.target.value;render(read());el('unit').focus();el('badge').textContent+=' · '+$(40)};
  root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
   const next=Number(b.dataset.mode);if(next===mode)return;
-  drafts[mode]={v:read(),sample};mode=next;sample=drafts[next]?.sample??true;
-  render(drafts[next]?.v||values[next]);
-  root.querySelector('[aria-pressed=true]').focus()
+  drafts[storageKey()]={v:read(),sample};mode=next;sample=drafts[storageKey()]?.sample??true;
+  render(drafts[storageKey()]?.v||presets[example][mode]);
+  root.querySelector('[data-mode][aria-pressed=true]').focus()
  });
- el('reset').onclick=()=>{if(sample){el('clearShop').click();return}sample=true;render(values[mode])};
+ el('reset').onclick=()=>{if(sample){el('clearShop').click();return}sample=true;render(presets[example][mode])};
  el('clearShop').onclick=()=>{sample=false;render(['','','1','']);el('buy').focus()};
  root.querySelectorAll('input').forEach(n=>{n.onfocus=()=>n.select();n.oninput=()=>{sample=false;calc()}});
  calc()
@@ -53,8 +69,17 @@ function calc(){
  el('seeBill').textContent=$(mode===2?22:left<0?27:left?26:28)+' · '+money(mode===2?sales:Math.abs(left))+' ↓';
  bill.innerHTML=`<div class="shopTotal ${left<0?'loss':''}"><span>${$(mode===2?22:left<0?27:left?26:28)}</span><strong>${money(mode===2?sales:Math.abs(left))}</strong></div>
  ${mode===2?'':line(23,sales)}${line(24,goods)}${line(25,other)}${mode===2?line(58,left):''}
+ ${sales||goods+other?`<div class="visualShop" aria-hidden="true"><svg viewBox="0 0 300 14" width="100%"><rect width="300" height="14" fill="${left<0?'#ff937d':'#62dfbd'}"/><rect width="${300*(left<0?sales:goods+other)/Math.max(sales,goods+other)}" height="14" fill="#f8be76"/></svg></div>
+ <div class="legendShop"><span>${left<0?$(23):lang?'कुल खर्च':'Total costs'} · ${money(left<0?sales:goods+other)}</span><span class="${left<0?'shortShop':''}">${left<0?$(27):$(26)} · ${money(Math.abs(left))}</span></div>`:''}
  <p>${mode===2?$(49):$(29)+' <b>'+money(minimum)+'</b> '+$(30)}</p>
- <small>${$(31)}</small>`;
+ <small>${$(31)}</small>
+ ${mode!==2&&price>0?`<div class="tryShop"><b>${lang?'अगर ग्राहक छूट माँगे?':'What if the buyer asks for a discount?'}</b>
+ <div>${[5,10,20].map(r=>`<button data-cut="${r}" aria-pressed="false">${r}%</button>`).join('')}</div><div id="compareShop"></div></div>`:''}`;
+ bill.querySelectorAll('[data-cut]').forEach(b=>b.onclick=()=>{
+   const per=Math.round(price*(100-Number(b.dataset.cut))/100),result=per*count-goods-other;
+   bill.querySelectorAll('[data-cut]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+   el('compareShop').textContent=money(per)+' '+$(30)+' '+$(result<0?27:result?26:28)+' · '+money(Math.abs(result))
+ });
 }
-render(values[0])
+render(presets[0][0])
 })();

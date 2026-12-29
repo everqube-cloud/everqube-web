@@ -45,3 +45,29 @@
  #shop label{font-size:16px}
 }
 #seeBill{overflow-wrap:anywhere}#shop:lang(hi) h1,#shop:lang(hi) h2{line-height:1.45;letter-spacing:normal}
+.introShop,.products,.products button,.legendShop{display:flex;align-items:center;gap:14px}
+.introShop{justify-content:space-between;margin:14px 0}
+.introShop img{border-radius:18px;object-fit:cover;object-position:center 33%}
+.products button{border:1px solid #ced8e4;background:#fff;color:#142750;font:650 18px system-ui;border-radius:15px;padding:6px;flex:1;min-width:0}
+.products button[aria-pressed=true]{box-shadow:0 0 0 2px #3148bd;background:#eef2ff}
+.products img{border-radius:10px;object-fit:cover}
+#shop .modes{margin:20px 0 14px}
+#shop .modes button{flex:1}
+.visualShop svg{display:block;border-radius:20px;margin:18px 0 10px}
+.legendShop{flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:14px;color:#f8be76}
+.legendShop span+span{color:#62dfbd}
+.legendShop .shortShop{color:#ff937d}
+.tryShop{margin-top:18px;border-top:1px solid #435682;padding-top:15px}
+.tryShop button{background:#fff;color:#17356b;margin:12px 8px 10px 0;padding:8px 16px;min-height:44px;border:0}
+.tryShop button[aria-pressed=true]{background:#7af4d8}
+#compareShop{font-size:17px;color:#fff}
+@media(max-width:740px){
+.introShop img{width:27%;height:110px}
+.products{gap:8px}
+.products button{flex-direction:column;font-size:14px;gap:6px;align-self:stretch}
+.products img{width:100%;height:66px}
+#shop .introShop p{font-size:15px;margin-bottom:0}
+#shop .modes button{min-width:0}
+#shop .modes{margin-top:14px}
+}
+@media(max-width:740px){#shop #seeBill{margin:0 0 12px}#receipt{scroll-margin-top:16px}}
