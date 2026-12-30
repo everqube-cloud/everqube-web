@@ -81,7 +81,7 @@ function calc(){
  el('seeBill').textContent=$(mode===2?22:left<0?27:left?26:28)+' · '+money(mode===2?sales:Math.abs(left))+' ↓';
  bill.innerHTML=`<div class="shopTotal ${left<0?'loss':''}"><span>${$(mode===2?22:left<0?27:left?26:28)}</span><strong>${money(mode===2?sales:Math.abs(left))}</strong></div>
  ${mode===2?'':line(23,sales)}${line(24,goods)}${line(25,other)}${mode===2?line(58,left):''}
- ${sales||goods+other?`<div class="visualShop" aria-hidden="true"><svg viewBox="0 0 300 14" width="100%"><rect width="300" height="14" fill="${left<0?'#ff937d':'#62dfbd'}"/><rect width="${300*(left<0?sales:goods+other)/Math.max(sales,goods+other)}" height="14" fill="#f8be76"/></svg></div>
+ ${sales||goods+other?`<div class="visualShop" aria-hidden="true"><svg viewBox="0 0 300 14" width="100%"><rect width="300" height="14" fill="${left<0?'#ff937d':'#87d7ff'}"/><rect width="${300*(left<0?sales:goods+other)/Math.max(sales,goods+other)}" height="14" fill="#f8be76"/></svg></div>
  <div class="legendShop"><span>${left<0?$(23):lang?'कुल खर्च':'Total costs'} · ${money(left<0?sales:goods+other)}</span><span class="${left<0?'shortShop':''}">${left<0?$(27):$(26)} · ${money(Math.abs(left))}</span></div>`:''}
  <p>${mode===2?$(49):$(29)+' <b>'+money(minimum)+'</b> '+$(30)}</p>
  <small>${$(31)}</small>

@@ -15,6 +15,18 @@ const assert=require('node:assert/strict')
     if(route===""||route==="in"){
       assert(await p.evaluate(()=>document.querySelector("#shop>.counterBar").getBoundingClientRect().bottom<=document.querySelector(".introShop").getBoundingClientRect().top), "controls overlap "+width)
     }
+    if(route==='in'){
+      for(const selector of ['.orderStory','section#tools']){
+        const inset=await p.locator(selector).evaluate(el=>{
+          const rect=el.getBoundingClientRect()
+          const first=el.firstElementChild.getBoundingClientRect()
+          const last=el.lastElementChild.getBoundingClientRect()
+          return Math.min(first.left-rect.left,rect.right-last.right)
+        })
+        assert(inset>=19,selector+' missing card padding at '+width)
+      }
+      assert.equal(await p.locator('.toolShelf a').count(),8)
+    }
     const help=p.locator('details.coach')
     assert.equal(await help.count(),1,route)
     if(process.env.SHOTS&&['','in','quotes','tools/roas','pro','studio'].includes(route))await p.screenshot({path:'/tmp/eq'+route.replace('/','-')+width+'.png'})

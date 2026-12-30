@@ -1,41 +1,41 @@
 *{box-sizing:border-box}
-body{margin:0;background:#f3f6fd;color:#15234a;font:16px/1.5 system-ui,sans-serif}
+body{margin:0;background:#fbf9f5;color:#172f48;font:16px/1.5 system-ui,sans-serif}
 header,#editor,#paper{background:white}
 main,nav,footer{width:min(1100px,93%);margin:auto}
 nav,nav a,.bar,#catalog>div{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-nav{padding:17px 0}nav a:first-child{margin-right:auto;letter-spacing:.09em;color:#15234a}
-a{color:#2a47be;font-weight:700;text-underline-offset:4px}
+nav{padding:17px 0}nav a:first-child{margin-right:auto;letter-spacing:.09em;color:#172f48}
+a{color:#455f74;font-weight:700;text-underline-offset:4px}
 nav a{text-decoration:none}nav [aria-current]{text-decoration:underline}
 .intro{padding:32px 0 20px}
-small{font-weight:750;letter-spacing:.07em;color:#304bc8}
+small{font-weight:750;letter-spacing:.07em;color:#a93a10}
 h1,h2,p{margin:5px 0 12px}
 h1{font-size:clamp(30px,5vw,49px);line-height:1.14;letter-spacing:-.045em}
 h2{font-size:21px;letter-spacing:-.025em}
-p{color:#495879}#editor p,aside p{font-size:14px}
+p{color:#455f74}#editor p,aside p{font-size:14px}
 .layout{display:grid;grid-template-columns:1.12fr 1fr;gap:4%;align-items:start}
 .layout>*{min-width:0}
-#editor,#paper,.next{border:1px solid #dbe2f4;border-radius:20px;padding:clamp(14px,3vw,30px)}
-#paper{border-top:6px solid #304bc8;box-shadow:0 15px 36px #2134690d;white-space:pre-wrap;overflow-wrap:anywhere}
-#paper section{padding:12px 0;border-top:1px dashed #ccd4eb;break-inside:avoid}
+#editor,#paper,.next{border:1px solid #efe9e0;border-radius:20px;padding:clamp(14px,3vw,30px)}
+#paper{border-top:6px solid #a93a10;box-shadow:0 15px 36px #2134690d;white-space:pre-wrap;overflow-wrap:anywhere}
+#paper section{padding:12px 0;border-top:1px dashed #ded7cb;break-inside:avoid}
 #paper h2{font-size:26px}
 .bar{justify-content:space-between;margin-bottom:12px}
 label,summary{display:block;font-size:14px;font-weight:700}
 summary{cursor:pointer;font-size:18px}
 .pair,.item{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
-input,select,textarea,button{display:block;width:100%;font:400 16px system-ui;color:inherit;min-height:46px;background:white;border:1px solid #bcc8e1;border-radius:10px;padding:9px;margin:5px 0 14px}
-button{font-weight:700;color:#2943aa;cursor:pointer;background:#eef2ff;border:0;width:auto;overflow-wrap:anywhere}
-button:hover{background:#dfe6ff}
+input,select,textarea,button{display:block;width:100%;font:400 16px system-ui;color:inherit;min-height:46px;background:white;border:1px solid #ded7cb;border-radius:10px;padding:9px;margin:5px 0 14px}
+button{font-weight:700;color:#455f74;cursor:pointer;background:#fbf9f5;border:0;width:auto;overflow-wrap:anywhere}
+button:hover{background:#efe9e0}
 button:disabled{opacity:.55;cursor:default}
 [hidden]{display:none}
-.item,.next{padding:16px;background:#f3f6fd;border-radius:14px;margin:12px 0}
+.item,.next{padding:16px;background:#fbf9f5;border-radius:14px;margin:12px 0}
 .item label:first-child{grid-column:1/-1}
 .item button{background:white;margin-bottom:0;font-size:14px}
 .item button:last-child:not(:only-of-type){color:#943e31}
-.primary,#share{width:100%}.primary{background:#304bc8;color:white}.primary:hover{background:#223ba3}
+.primary,#share{width:100%}.primary{background:#a93a10;color:white}.primary:hover{background:#455f74}
 #catalog>div{gap:4px}#catalog button{font-size:14px;margin:4px 0}
 #error{color:#953924;margin:12px 0}
 canvas{width:100%;max-width:395px;margin:auto;display:block;border-radius:16px}
-.next{background:#e6f5f0;margin-top:24px}
+.next{background:#efe9e0;margin-top:24px}
 footer{padding:38px 0}
 @media(max-width:760px){.layout{display:block}aside{margin-top:25px}nav{gap:10px;font-size:14px}nav a:first-child{width:100%}.item{padding:10px}.bar{gap:3px}}
 @media print{header,footer,.intro,#editor,aside>:not(#paper){display:none!important}body,main,.layout,aside,#paper{display:block;width:100%;background:white;margin:0;padding:0;box-shadow:none;border:none}#paper{font-size:11pt}}
