@@ -251,9 +251,10 @@ $('example').onclick=()=>{
 }
 // Region controls the default experience. Changing a document currency never creates an order.
 const india=new URLSearchParams(location.search).get('market')==='in'
+$('portrait').src=india?'/look/in.webp':'/look/us.webp'
 $('unit').value=india?'INR':'USD'
 for(const link of document.querySelectorAll('a[href]')){
-  if(link.pathname==='/sale-planner/') link.search=india?'?market=in':'?market=us'
+  if(['/sale-planner/','/app/'].includes(link.pathname)) link.search=india?'?market=in':'?market=us'
   if(india&&link.pathname==='/') link.pathname='/in/'
   if(india&&['/quotes/','/studio/'].includes(link.pathname)) link.search='?market=in'
 }

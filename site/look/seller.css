@@ -1,0 +1,102 @@
+/* Self-hosted Manrope variable, SIL OFL (see OFL.txt). */
+@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;src:url(manrope.woff2) format('woff2');font-display:swap}
+:root{--ink:#122f36;--green:#00695d;--line:#d7e4e0;--type:Manrope,system-ui,sans-serif}
+body{font-family:var(--type);background:#f6f9f7;color:var(--ink)}
+body :is(input,select,textarea,button,.cta),#shop :is(button,input,select){font-family:var(--type)}
+h1,h2,h3,.brand,strong{font-weight:800}
+h1,h2,h3{letter-spacing:-.038em;text-wrap:balance}
+p{line-height:1.62}
+:focus-visible{outline:3px solid #c46615;outline-offset:3px}
+input,select,textarea{font-variant-numeric:tabular-nums}
+input:focus,textarea:focus,select:focus{outline:2px solid #008577;outline-offset:1px}
+header nav.wrap .cta,.quick a:first-child,#editor+aside .primary,.cta{color:white;background:#00695d;border-radius:12px}
+header nav.wrap .cta:hover,.cta:hover,.quick a:first-child:hover,#editor+aside .primary:hover{background:#08433e}
+nav a,.kicker,.intro small,.intro a,.layout a,footer a,.layout button:not(.primary),#shop summary{color:#075f58}
+#editor,.card,main.wrap>.grid>section,.entry{box-shadow:0 6px 25px #12383107;border-color:var(--line)}
+.card:hover{box-shadow:0 8px 25px #0e463612}
+.regions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:20px;font-size:13px}
+.regions>*{padding:10px 14px;border-radius:30px;font-weight:750}
+.regions strong{background:#d8f0e7;color:#08564d}
+.regions a{text-decoration:none}
+.regions a:hover,.quick a:hover{text-decoration:underline}
+#shop{max-width:none;padding:0 0 24px;position:relative}
+#shop>.counterBar{position:absolute;right:0;top:-39px}
+#shop>.counterBar>strong{display:none}
+#shop .counterBar button,#shop select{border-color:#ccdeda;color:#0a6057;border-radius:10px}
+#shop .introShop{display:grid;grid-template-columns:1.15fr 1fr;gap:30px;margin:22px 0 16px;padding:0;background:#0b3939;color:#fff;border-radius:25px;overflow:hidden}
+#shop .introShop>div{padding:32px 0 32px clamp(22px,3vw,42px)}
+#shop .introShop img{width:100%;height:100%;min-height:295px;max-height:435px;object-position:50% 40%;border-radius:0}
+#shop .eyebrow{color:#9ce7ce;letter-spacing:.15em;font-size:12px;font-weight:800}
+#shop h1{font-size:clamp(38px,4.5vw,61px);line-height:1.06;letter-spacing:-.045em;margin:12px 0 14px}
+#shop .introShop p{color:#dceceb;font-size:17px;max-width:47ch;margin:0 0 22px}
+.quick{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.quick a{font-size:14px;font-weight:750;color:white;text-decoration:none;padding:11px 0}
+.quick a:first-child{padding:13px 18px;background:#ffcb76;color:#193936}
+.quick a:first-child:hover{color:white}
+#products{scroll-margin-top:15px}
+#shop .products button,#shop .modes button{border:1px solid #cdded9;color:#154448;border-radius:14px}
+#shop .products button[aria-pressed=true]{background:#e2f4ec;box-shadow:0 0 0 1px #007367;border-color:#007367}
+#shop .modes{background:#e6eee9;border-radius:15px;padding:5px;gap:3px}
+#shop .modes button{border:0;background:transparent;font-weight:750}
+#shop .modes button[aria-pressed=true]{color:white;background:#076359;border-radius:11px}
+#shop input{background:#f9fbfa;border-color:#c4d5d2;border-radius:10px}
+#shop .receipt{background:#0b3939;box-shadow:0 14px 32px #143f3820}
+#shop .receipt .counterBar>strong,#shop .receipt small{color:#cff6e9}
+#shop .tryShop button{color:#104844;border-radius:10px}
+#shop .moreShop a{color:#09594f}
+.handoff{background:#fff2da;border:0;margin:10px 0 20px}
+.handoff a:not(.cta){color:#094f47}
+details.coach,#shop details.coach{padding:0;margin:14px 0 20px;border:1px solid #c9e3dc;border-radius:14px;background:#edf7f3;color:#123e3a;max-width:100%;overflow-wrap:anywhere}
+details.coach summary,#shop details.coach summary{display:flex;align-items:center;gap:11px;cursor:pointer;color:#09584d;padding:12px 16px;font-size:15px;font-weight:780;list-style:none;min-height:48px}
+.coach summary::-webkit-details-marker{display:none}
+.coach summary:before{content:'?';flex:none;background:#096657;color:white;width:23px;height:23px;border-radius:50%;text-align:center;line-height:23px}
+.coach summary:after{content:'+';margin-left:auto;font-size:21px;line-height:1}
+.coach[open] summary:after{content:'−'}
+.coach>div{padding:8px 20px 6px;font-size:15px;text-align:left}
+details.coach p,#shop details.coach p{font-size:15px;color:#375452;max-width:74ch;margin:4px 0 15px}
+.intro:has(#portrait){display:grid;grid-template-columns:1fr 32%;align-items:start;gap:5%}
+#portrait{width:100%;height:215px;object-fit:cover;object-position:center 38%;border-radius:20px}
+.layout .item,.layout button:not(.primary){background:#eaf3ef}
+.layout .item button{background:white}
+.layout #paper{border-color:#0a675b}
+.layout #paper small{color:#086357}
+.layout .item button:last-child:not(:only-of-type){color:#933d32}
+.layout .next{border-color:var(--line)}
+#app img.studio-art{object-position:50% 40%}
+@media(max-width:840px){
+ #shop .introShop{grid-template-columns:1fr 42%;gap:12px}
+ #shop .introShop p{font-size:15px}
+ #shop .introShop>div{padding:24px 0 24px 22px}
+ .quick{gap:9px}
+}
+@media(max-width:680px){
+ .regions{padding:12px 0 0;gap:2px}
+ .regions>*{padding:9px 11px}
+ #shop>.counterBar{position:static;justify-content:flex-start;margin-top:8px}
+ #shop>.counterBar>strong{display:block;color:#00675a;margin-right:auto}
+ #shop .introShop{display:flex;flex-direction:column;gap:0;margin-top:12px;border-radius:18px}
+ #shop .introShop>div{width:100%;padding:22px 18px 16px}
+ #shop h1{font-size:clamp(31px,8.2vw,40px)}
+ #shop .introShop p{margin-bottom:12px}
+ #shop .introShop img{min-height:0;height:clamp(130px,42vw,205px);object-position:50% 36%}
+ .quick a{font-size:13px}
+ .quick a:first-child{display:none}
+ .quick{gap:17px}
+ #shop .products button,#shop .modes button{padding:5px;font-size:13px;overflow-wrap:anywhere}
+ .intro:has(#portrait){display:block;padding-top:20px}
+ #portrait{height:145px;margin-bottom:15px}
+ .coach>div{padding:5px 14px}
+}
+@media print{.coach,#portrait,.regions{display:none!important}}
+@media(min-width:681px){
+ #shop>.counterBar{top:-65px}
+}
+main.wrap>.grid>article{background:#0b3939}
+main.wrap>.grid>article output{color:#ffda96}
+main.wrap>.grid>article p,main.wrap>.grid>article .note{color:#d8eee9}
+@media(max-width:680px){
+ .quick{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+ .quick a{text-align:center}
+ .quick a:first-child{display:block;grid-column:1/-1;padding:10px}
+ #shop .introShop>div{padding-bottom:6px}
+}

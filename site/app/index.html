@@ -1,5 +1,5 @@
 <!doctype html><html lang="en-IN"><head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-//DmSDBbs73b438bKi57zq7LvimqzDcQT4P/3kTJlTo='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-olEMaSgSwhVGCEPf6+JdaerRmNkdOdovQAiV9ZPbRoI='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c3934"><meta name="robots" content="noindex">
 <title>Everqube Seller Tools</title>
 <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon192.png"><link rel="icon" href="./icon192.png">
@@ -121,7 +121,7 @@ header .actions{display:flex;align-items:center;gap:12px}header .actions button{
 #stockPreview{margin:12px 0;padding:14px;background:#f4f7f5;border-radius:12px;font-size:14px}
 #stockPreview meter{display:block;width:100%;height:20px;margin-bottom:9px}
 #app button[data-do=guest].primary{margin-top:14px;background:#006853;color:white}
-</style></head>
+</style><link rel="stylesheet" href="/look/seller.css"></head>
 <body><aside></aside><main><header id="header"></header><div id="app"></div><p role="status" id="msg"></p></main>
 <nav hidden></nav><dialog id="drawer"></dialog>
 <script>
@@ -137,7 +137,8 @@ const codes=[...new Set([...Object.values(markets),...(Intl.supportedValuesOf?.(
 let region,preferred,locale="en-US";
 try{locale=new Intl.Locale(navigator.language).toString();region=new Intl.Locale(locale).region}catch{}
 try{preferred=localStorage.getItem('eq.currency')}catch{}
-let unit=codes.includes(preferred)?preferred:markets[region]||'USD';
+const marketHint=new URLSearchParams(location.search).get('market');
+let unit=codes.includes(preferred)?preferred:marketHint==='in'?'INR':marketHint==='us'?'USD':markets[region]||'USD';
 function rememberCurrency(c){
  if(!codes.includes(c))return;
  unit=c;try{localStorage.setItem('eq.currency',unit)}catch{}
@@ -308,7 +309,7 @@ function shell(n){
 function catalog(n,list,who){
  const heading=n===0?tr('All calculators|सभी कैलकुलेटर'):tr(tabs[n]);
  const search=tr('Search calculators|कैलकुलेटर खोजें');
- app.innerHTML=(n===0?'<div class="hero"><img class="studio-art" src="./shop-0.webp" alt=""><small>'+tr('SELLER TOOLS|बिक्री टूल')+' · '+unit+'</small><h1>'+(secret||user.name!==tr('Guest|अतिथि')?tr('Hello, |नमस्ते, ')+who:tr('What do you need today?|आज क्या करना है?'))+'</h1><p>'+tr('Check your margins, ad spend and stock in one place.|मुनाफ़े, विज्ञापन खर्च और स्टॉक की गणना करें।')+'</p></div>':'')+'<div class="row find"><h2>'+heading+'</h2>'+(n===0?'<input type="search" id="search" aria-label="'+search+'" placeholder="'+search+'">':'')+'</div><div class="tilegrid"></div><p id="empty" hidden></p>'+(n===2&&list.length?btn('clearRecent','Clear recent list|हाल की सूची हटाएँ'):'');
+ app.innerHTML=(n===0?'<div class="hero"><img class="studio-art" src="/look/'+(unit==='INR'?'in':'us')+'.webp"  alt=""><small>'+tr('SELLER TOOLS|बिक्री टूल')+' · '+unit+'</small><h1>'+(secret||user.name!==tr('Guest|अतिथि')?tr('Hello, |नमस्ते, ')+who:tr('What do you need today?|आज क्या करना है?'))+'</h1><p>'+tr('Check your margins, ad spend and stock in one place.|मुनाफ़े, विज्ञापन खर्च और स्टॉक की गणना करें।')+'</p></div>'+dashboardGuide():'')+'<div class="row find"><h2>'+heading+'</h2>'+(n===0?'<input type="search" id="search" aria-label="'+search+'" placeholder="'+search+'">':'')+'</div><div class="tilegrid"></div><p id="empty" hidden></p>'+(n===2&&list.length?btn('clearRecent','Clear recent list|हाल की सूची हटाएँ'):'');
  function draw(){
  const q=(el('search')?.value||'').trim().toLowerCase();
  const shown=list.filter(i=>[spec.KEYS[i],spec.TITLES[i],questions[i],descriptions[i],spec.LABELS[i][0]].join(' ').toLowerCase().includes(q));
@@ -320,6 +321,9 @@ function catalog(n,list,who){
  draw()
 }
 
+function dashboardGuide(){
+ return '<details class="coach"><summary>'+tr('How to use your dashboard|डैशबोर्ड कैसे इस्तेमाल करें')+'</summary><div><strong>'+tr('Start with a question|सवाल से शुरू करें')+'</strong><p>'+tr('Search for a task such as stock or discount. Open a calculator and replace the example with your numbers. Reset brings back the sample.|स्टॉक या छूट का कैलकुलेटर खोलें। उदाहरण की जगह अपने आँकड़े डालें। रीसेट करने पर उदाहरण वापस आएगा।')+'</p><strong>'+tr('Keep a shortcut|शॉर्टकट बनाएँ')+'</strong><p>'+tr('Tap the star beside the calculator name to find it in Favorites. Check the currency before entering a price. Changing units does not convert your money.|कैलकुलेटर के पास तारा दबाकर उसे पसंदीदा में रखें। दाम डालने से पहले मुद्रा जाँचें। मुद्रा बदलने से रकम का रूपांतरण नहीं होता।')+'</p></div></details>'
+}
 function render(n){
  if(user){
   const hash=n===7?'#'+spec.KEYS[tool]:'';
@@ -349,7 +353,7 @@ function render(n){
 function login(){
  fresh=!read(vault);
  const f=(id,label,type)=>'<label>'+tr(label)+'<input required id="'+id+'" type="'+type+'" '+(type==='password'?'pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="'+(fresh?'new-password':'current-password')+'"':'maxlength="32" autocomplete="off"')+'></label>';
- app.innerHTML='<div class="front"><img class="studio-art" src="./shop-0.webp" alt=""><small>EVERQUBE</small><h1>'+tr(fresh?'Your seller toolkit|आपके बिक्री टूल':'Welcome back|फिर से स्वागत है')+'</h1><p>'+tr('Check a sale or plan your next order. Start without a PIN.|बिक्री या अगले ऑर्डर का हिसाब देखें। बिना पिन शुरू करें।')+'</p></div><form id="auth">'+(fresh?f('newName','Display name|आपका नाम','text'):'')+f('pin','6-digit PIN|6 अंकों का पिन','password')+(fresh?f('again','Confirm PIN|पिन दोहराएँ','password'):'')+'<button class="wide primary" id="submit">'+tr(fresh?'Create local profile|प्रोफ़ाइल बनाएँ':'Sign in|लॉग इन करें')+'</button></form>'+btn('guest','Continue as guest|अतिथि के रूप में जारी रखें')+'<p class="note">'+tr('Use a unique PIN. No PIN recovery. Guest data clears on sign-out or reload.|अलग पिन चुनें। पिन रिकवरी नहीं है। साइन आउट या रीलोड पर अतिथि डेटा मिटता है।')+'</p>';
+ app.innerHTML='<div class="front"><img class="studio-art" src="/look/'+(unit==='INR'?'in':'us')+'.webp"  alt=""><small>EVERQUBE</small><h1>'+tr(fresh?'Your seller toolkit|आपके बिक्री टूल':'Welcome back|फिर से स्वागत है')+'</h1><p>'+tr('Check a sale or plan your next order. Start without a PIN.|बिक्री या अगले ऑर्डर का हिसाब देखें। बिना पिन शुरू करें।')+'</p></div><form id="auth">'+(fresh?f('newName','Display name|आपका नाम','text'):'')+f('pin','6-digit PIN|6 अंकों का पिन','password')+(fresh?f('again','Confirm PIN|पिन दोहराएँ','password'):'')+'<button class="wide primary" id="submit">'+tr(fresh?'Create local profile|प्रोफ़ाइल बनाएँ':'Sign in|लॉग इन करें')+'</button></form>'+btn('guest','Continue as guest|अतिथि के रूप में जारी रखें')+'<p class="note">'+tr('Use a unique PIN. No PIN recovery. Guest data clears on sign-out or reload.|अलग पिन चुनें। पिन रिकवरी नहीं है। साइन आउट या रीलोड पर अतिथि डेटा मिटता है।')+'</p>';
  if(fresh){
   const guest=app.querySelector('[data-do="guest"]');
   guest.classList.add('primary');

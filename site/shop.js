@@ -30,8 +30,14 @@ const field=(id,label,hint,val)=>`<label for="${id}">${$(label)}<input id="${id}
 function render(v){
  root.lang=lang?'hi':'en';
  root.innerHTML=`<div class="counterBar"><strong>${$(0)}</strong><div><button id="swap" lang="${lang?'en':'hi'}">${lang?'English':'हिन्दी'}</button><select aria-label="${$(21)}" id="unit">${['INR','USD','CAD','GBP','EUR','ZAR'].map(c=>'<option '+(currency===c?'selected':'')+'>'+c+'</option>').join('')}</select></div></div>
- <div class="introShop"><div><h1>${$(1)}</h1><p>${lang?'एक उदाहरण चुनें और दाम बदलकर देखें।':'Pick an example, then change the numbers to match your sale.'}</p></div><img src="/app/shop-0.webp" width="156" height="132" alt=""></div>
- <div class="products">${names[lang].map((n,i)=>`<button data-product="${i}" aria-pressed="${i===example}"><img alt="" width="84" height="72" src="/app/shop-${i+1}.webp"><span>${n}</span></button>`).join('')}</div>
+ <div class="introShop"><div><span class="eyebrow">${lang?'दुकानदार की डायरी':'SELLER TOOLKIT'}</span>
+ <h1>${$(1)}</h1><p>${lang?'कोई उदाहरण चुनें और अपने दाम डालें।':'Try a sample sale or enter your own prices. See what’s left after costs, then send your buyer a quote.'}</p>
+ <div class="quick"><a href="#products">${lang?'हिसाब करें':'Check my price'} ↓</a><a href="${quotePath}">${lang?'कोटेशन बनाएँ':'Create a quote'} ↗</a><a href="/studio/${india?'?market=in':''}">${lang?'पोस्टर बनाएँ':'Make a flyer'} ↗</a></div></div>
+ <img src="/look/${india?'in':'us'}.webp" width="480" height="300" fetchpriority="high" alt=""></div>
+ <details class="coach"><summary>${lang?'दाम और मुनाफ़ा कैसे जाँचें?':'How do I check a sale?'}</summary>
+ <div>${lang?'<strong>एक चीज़ का हिसाब</strong><p>खरीद या बनाने की लागत और बिक्री का दाम भरें। पैकिंग और डिलीवरी का खर्च एक ही बार जोड़ें।</p><strong>उदाहरण</strong><p>₹400 की बिक्री में ₹300 लागत और ₹20 पैकिंग के बाद ₹80 बचते हैं। किराया और बाकी खर्च अभी घटाने हैं।</p><strong>थोक में बिक्री</strong><p>हर पीस की कीमत और कुल संख्या भरें। पूरे ऑर्डर की डिलीवरी एक बार जोड़ें। छूट देकर देखें कि कितना बचेगा।</p>':
+ '<strong>Start with one item</strong><p>Choose a product, then replace the sample cost and price. Include packing and delivery once under extra expenses.</p><strong>Read the result</strong><p>'+(india?'A ₹400 shirt that costs ₹300 leaves ₹100. Spend ₹20 on packing and you keep ₹80':'A $20 shirt that costs $12 leaves $8. Spend $2 on packing and you keep $6')+' before overhead and taxes.</p><strong>Try a different deal</strong><p>For bulk orders, enter the price per item and the total quantity. Add delivery once for the whole order. Try the discount buttons before agreeing to a lower price. To work backwards from a profit goal, choose Set my price.</p>'}</div></details>
+  <div class="products" id="products">${names[lang].map((n,i)=>`<button data-product="${i}" aria-pressed="${i===example}"><img alt="" width="84" height="72" src="/app/shop-${i+1}.webp"><span>${n}</span></button>`).join('')}</div>
  <div class="modes">${[3,4,5].map((i,j)=>`<button data-mode="${j}" aria-pressed="${j===mode}">${$(i)}</button>`).join('')}</div>
  <div class="counterGrid"><div class="entry">
  <div class="counterBar"><b id="badge"></b><button id="reset">${$(sample?42:20)}</button></div>
