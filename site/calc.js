@@ -5,12 +5,15 @@ const codes=[...new Set([...Object.values(markets),...(Intl.supportedValuesOf?.(
 let region,preferred;
 try{region=new Intl.Locale(navigator.language).region}catch{}
 try{preferred=localStorage.getItem('eq.currency')}catch{}
-let unit=codes.includes(preferred)?preferred:markets[region]||'USD';
+const requestedMarket=new URLSearchParams(location.search).get('market');
+let unit=requestedMarket==='in'?'INR':requestedMarket==='us'?'USD':codes.includes(preferred)?preferred:markets[region]||'USD';
 function rememberCurrency(c){
  if(!codes.includes(c))return;
  unit=c;try{localStorage.setItem('eq.currency',unit)}catch{}
 }
-const currencyFormat=()=>new Intl.NumberFormat(unit==='INR'?'en-IN':navigator.language,{style:'currency',currency:unit,currencyDisplay:'code'});
+let displayLocale='en-US';
+try{displayLocale=Intl.getCanonicalLocales(navigator.language)[0]||displayLocale}catch{}
+const currencyFormat=()=>new Intl.NumberFormat(unit==='INR'?'en-IN':displayLocale,{style:'currency',currency:unit,currencyDisplay:'code'});
 function selector(label){
  return '<select aria-label="'+label+'" id="currency">'+codes.map(c=>'<option'+(c===unit?' selected':'')+'>'+c+'</option>').join('')+'</select>'
 }
@@ -92,7 +95,7 @@ function calculate(){
     row('Break-even price',money(quote(0)));
   }else if(form.id==='break-even'){
     const [S,F,P,C,Q]=scaled([v.fixed,v.price,v.cost,v.qty]);
-    result.textContent=!F?'0':P>C?((F+P-C-1n)/(P-C)).toLocaleString(navigator.language):'Not feasible';
+    result.textContent=!F?'0':P>C?((F+P-C-1n)/(P-C)).toLocaleString(displayLocale):'Not feasible';
     row('Contribution per unit',money(delta(v.price,v.cost)));
     row('Expected profit or loss',money(decimal((P-C)*Q-F*S,S*S)));
   }else if(form.id==='discount'){
@@ -101,13 +104,13 @@ function calculate(){
     result.textContent=money(decimal(price,S*h));
     row('Buyer saves',money(decimal(P*R,S*h)));
     row('Contribution per unit',money(decimal(per,S*h)));
-    row('Units for same earnings',!Q?'0':per>0n?((total+per-1n)/per).toLocaleString(navigator.language):'Not feasible');
+    row('Units for same earnings',!Q?'0':per>0n?((total+per-1n)/per).toLocaleString(displayLocale):'Not feasible');
   }else if(form.id==='reorder'){
     const [S,A,B,C,D]=scaled([v.daily,v.lead,v.buffer,v.stock]);
     const point=(A*B+C*S+S*S-1n)/(S*S),gap=D/S-point;
-    result.textContent=point.toLocaleString(navigator.language);
-    row('Demand during lead time',decimal(A*B,S*S).toLocaleString(navigator.language));
-    row('Units above threshold',gap.toLocaleString(navigator.language));
+    result.textContent=point.toLocaleString(displayLocale);
+    row('Demand during lead time',decimal(A*B,S*S).toLocaleString(displayLocale));
+    row('Units above threshold',gap.toLocaleString(displayLocale));
     row('Action',gap<=0n?'Reorder now':'Stock sufficient');
   }else{
     const budget=delta(v.revenue,v.cost);

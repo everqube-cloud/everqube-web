@@ -9,7 +9,7 @@ try{
  const fit=async()=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  for(const width of [320,390,768,1280]){
   await p.setViewportSize({width,height:870})
-  await p.goto('http://127.0.0.1:8217/')
+  await p.goto('http://127.0.0.1:8217/in/')
   await p.click('[data-product="2"]');await p.click('[data-cut="10"]')
   assert.match(await p.innerText('#compareShop'),/₹45/)
   assert.equal(await p.inputValue('#sell'),'200')

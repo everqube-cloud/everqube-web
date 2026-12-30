@@ -3,12 +3,18 @@ const el=k=>document.getElementById(k),root=el('shop');
 const languages=[
 ['Shop counter','How much will I keep?','Try a sample or enter your own prices. No account needed.','Check a sale','Check a bulk order','Set my price','What did one item cost you?','Include what you paid to buy or make it.','What will the customer pay per item?','Use the final price after bargaining.','How much do you want to keep per item?','Enter an amount in money, like 50.','How many items?','Use the total quantity in this order.','Packing, delivery or other costs','Extra cost for the whole order','Include only costs you pay. Leave blank if none.','Example','Check all amounts','Clear','Try an example','Currency','Selling price per item','Customer pays','Cost of goods','Other costs','Left after costs','Loss on this sale','You break even','The lowest price to cover these costs is','per item.','This estimate excludes rent, tax, wages and fees unless you included them.','Try a lower price','Go back','Enter the cost and price to see your result.','Use an amount from 0 to 10,000,000 with up to two decimals.','Enter 1 to 10,000 whole items.','Next step','Compare several products','How it works','Use one currency for all amounts. Changing the symbol does not convert prices.','Your numbers stay in this tab.','Enter your own prices','Start with a sample','A shirt costs 300. A customer offers 400. Try changing either number.','Each item leaves','Short by','Order total','The first edit replaces the example.','Price each item at least this high to reach your target.','Check a discount','How many items cover rent?','When should I buy more stock?','I need help with something else','Talk to a person','Contact us','Add a cost','Remove extra cost','Your target for this order','Use the same currency throughout.','Amount left per item','Loss per item','Enter the cost and your target to see the price.'],
 ['दुकान का हिसाब','इस सौदे में कितना बचेगा?','उदाहरण देखें या अपने दाम भरें। खाता बनाने की ज़रूरत नहीं है।','एक सामान','थोक का सौदा','दाम तय करें','एक सामान की लागत कितनी है?','खरीदने या बनाने में लगी रकम डालें।','ग्राहक एक का कितना देगा?','मोलभाव के बाद का दाम भरें।','एक सामान पर कितना बचाना है?','रकम भरें, जैसे 50।','कितने सामान बेचेंगे?','इस सौदे में कुल कितने पीस हैं?','पैकिंग, डिलीवरी या दूसरे खर्च','पूरे सौदे का अतिरिक्त खर्च','सिर्फ़ अपना खर्च जोड़ें। खर्च नहीं है तो खाली छोड़ें।','उदाहरण','सभी रकम जाँच लें','साफ़ करें','उदाहरण देखें','मुद्रा','एक का बिक्री मूल्य','ग्राहक देगा','सामान की लागत','दूसरे खर्च','खर्च के बाद बचत','इस सौदे में घाटा','न बचत, न घाटा','खर्च निकालने के लिए कम से कम','प्रति पीस लें।','किराया, टैक्स, मज़दूरी और फ़ीस तभी शामिल हैं जब आपने इन्हें जोड़ा है।','दाम घटाकर देखें','वापस','नतीजा देखने के लिए लागत और दाम भरें।','0 से 1 करोड़ तक की रकम भरें। दशमलव के बाद दो अंक तक लिखें।','1 से 10,000 तक पूरी संख्या भरें।','अगला कदम','कई सामान का हिसाब करें','कैसे काम करता है','एक ही मुद्रा में हिसाब करें। मुद्रा बदलने पर रकम का रूपांतरण नहीं होता।','आपके आँकड़े इसी टैब में रहते हैं।','अपने दाम भरें','उदाहरण से शुरू करें','एक शर्ट 300 में खरीदी। ग्राहक 400 दे रहा है। दाम बदलकर देखें।','एक पर बचत','इतना कम','कुल रकम','पहला बदलाव करते ही उदाहरण बदल जाएगा।','अपनी तय बचत के लिए कम से कम इतना दाम रखें।','छूट का हिसाब','किराया निकालने के लिए कितने पीस बेचूँ?','नया माल कब मँगाऊँ?','दूसरा हिसाब करें','किसी से बात करें','संपर्क करें','खर्च जोड़ें','अतिरिक्त खर्च हटाएँ','पूरे सौदे में तय बचत','एक ही मुद्रा में हिसाब करें।','हर पीस पर बचत','हर पीस पर घाटा','दाम देखने के लिए लागत और तय बचत भरें।']];
-let lang=0,mode=0,currency='INR',sample=true;
+const india=document.documentElement.lang==='en-IN'
+const quotePath=india?'/quotes/?market=in':'/quotes/'
+let lang=0,mode=0,currency=india?'INR':'USD',sample=true;
 const drafts=[];
 let example=0;
 const names=[['Shirt','Cupcake box','Mug'],['शर्ट','कपकेक बॉक्स','मग']];
 const storageKey=()=>mode*3+example;
-const presets=[[[300,400,1,''],[250,350,50,1000],[300,80,1,'']],[[180,300,1,20],[160,240,12,120],[180,60,1,20]],[[120,200,1,15],[110,155,24,240],[120,50,1,15]]];
+const presets=india?[[[300,400,1,''],[250,350,50,1000],[300,80,1,'']],[[180,300,1,20],[160,240,12,120],[180,60,1,20]],[[120,200,1,15],[110,155,24,240],[120,50,1,15]]]:[
+ [[12,20,1,''],[10,14,50,40],[12,5,1,'']],
+ [[8,15,1,1],[7,12,12,6],[8,4,1,1]],
+ [[6,12,1,1],[5,9,24,12],[6,3,1,1]]
+];
 function selectExample(next){
  drafts[storageKey()]={v:read(),sample};
  example=next;
@@ -35,7 +41,7 @@ function render(v){
  <div class="counterBar"><button id="clearShop">${$(19)}</button><small>${$(41)}</small></div><button id="seeBill">${lang?'हिसाब देखें ↓':'See my result ↓'}</button></div>
  <div class="receipt" id="receipt"><div class="counterBar"><strong>EVERQUBE</strong><span>${currency}</span></div><div id="bill" role="status" aria-live="polite"></div></div></div>
  <details><summary>${$(39)}</summary><p>${lang?'ग्राहक से मिलने वाली रकम में से सामान और दूसरे खर्च घटाएँ। थोक में पूरे सौदे का खर्च एक बार ही जोड़ें। दाम तय करने के लिए लागत और अपनी बचत जोड़ें।':'Subtract your costs from what the buyer pays. For a bulk order, enter delivery once for the entire order. To set your price, add your costs and the amount you want to keep.'} ${$(40)}</p></details>
- <h2>${$(53)}</h2><div class="moreShop">${['/tools/discount/','/tools/break-even/','/tools/reorder/','/sale-planner/'].map((url,i)=>`<a href="${url}">${$([50,51,52,38][i])} →</a>`).join('')}</div>`;
+ <h2>${$(53)}</h2><div class="moreShop">${['/tools/discount/','/tools/break-even/','/tools/reorder/',india?'/sale-planner/?market=in':'/sale-planner/?market=us'].map((url,i)=>`<a href="${url.startsWith('/tools/')?url+(india?'?market=in':'?market=us'):url}">${$([50,51,52,38][i])} →</a>`).join('')}</div>`;
  ['buy','sell','qty','extra'].forEach((id,i)=>{if(el(id))el(id).value=v[i]});
  root.querySelectorAll('[data-product]').forEach(b=>b.onclick=()=>selectExample(Number(b.dataset.product)));
  el('badge').parentNode.before(el('seeBill'));
@@ -81,8 +87,8 @@ function calc(){
    quote.onclick=()=>{
      try{
        sessionStorage.setItem('everqube.price',JSON.stringify({unit:currency,rate:((mode===2?sales:price)/100).toFixed(2),qty:mode===2?'1':q}))
-     }catch{location.assign('/quotes/');return}
-     location.assign('/quotes/#counter')
+     }catch{location.assign(quotePath);return}
+     location.assign(quotePath+'#counter')
    }
    const actions=document.createElement('div')
    actions.className='tryShop'

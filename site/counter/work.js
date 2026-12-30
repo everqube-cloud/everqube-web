@@ -249,6 +249,14 @@ $('example').onclick=()=>{
   }
   add({name:'Fruit basket',rate:val('unit')==='INR'?'450':'12',qty:'3'})
 }
+// Region controls the default experience. Changing a document currency never creates an order.
+const india=new URLSearchParams(location.search).get('market')==='in'
+$('unit').value=india?'INR':'USD'
+for(const link of document.querySelectorAll('a[href]')){
+  if(link.pathname==='/sale-planner/') link.search=india?'?market=in':'?market=us'
+  if(india&&link.pathname==='/') link.pathname='/in/'
+  if(india&&['/quotes/','/studio/'].includes(link.pathname)) link.search='?market=in'
+}
 let seed={}
 try{
   const data=JSON.parse(sessionStorage.getItem('everqube.price'))
