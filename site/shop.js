@@ -75,6 +75,20 @@ function calc(){
  <small>${$(31)}</small>
  ${mode!==2&&price>0?`<div class="tryShop"><b>${lang?'अगर ग्राहक छूट माँगे?':'What if the buyer asks for a discount?'}</b>
  <div>${[5,10,20].map(r=>`<button data-cut="${r}" aria-pressed="false">${r}%</button>`).join('')}</div><div id="compareShop"></div></div>`:''}`;
+ if(!sample&&sales>0&&(mode!==2||sales<=1e9)){
+   const quote=document.createElement('button')
+   quote.textContent=lang?'इस दाम पर कोटेशन बनाएँ →':'Use this price in a quote →'
+   quote.onclick=()=>{
+     try{
+       sessionStorage.setItem('everqube.price',JSON.stringify({unit:currency,rate:((mode===2?sales:price)/100).toFixed(2),qty:mode===2?'1':q}))
+     }catch{location.assign('/quotes/');return}
+     location.assign('/quotes/#counter')
+   }
+   const actions=document.createElement('div')
+   actions.className='tryShop'
+   actions.append(quote)
+   bill.append(actions)
+ }
  bill.querySelectorAll('[data-cut]').forEach(b=>b.onclick=()=>{
    const per=Math.round(price*(100-Number(b.dataset.cut))/100),result=per*count-goods-other;
    bill.querySelectorAll('[data-cut]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
