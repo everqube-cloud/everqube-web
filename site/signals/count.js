@@ -8,8 +8,12 @@
   sent.add(action);
   fetch('/signals/'+action+'.txt',{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true}).catch(()=>{})
  }
- const link=document.querySelector('a[href^="/pro/?currency="]');
- link?.addEventListener('click',()=>count('interest'));
+ // The bulk preview sets its destination only after a custom report is ready.
+ for(const link of document.querySelectorAll('a[href^="/pro/?currency="], #proNotify')){
+  link.addEventListener('click',()=>{
+   if(link.getAttribute('href')?.startsWith('/pro/?currency='))count('interest')
+  })
+ }
  const source=document.getElementById('source');
  if(source){
   const report=document.getElementById('report');

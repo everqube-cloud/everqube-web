@@ -1,5 +1,5 @@
 <!doctype html><html lang="en-IN"><head>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GX3PmcdLK7pN//2/Ed0MirVfRtoUYfm7YKW0vk6uB/Y='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-//DmSDBbs73b438bKi57zq7LvimqzDcQT4P/3kTJlTo='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c3934"><meta name="robots" content="noindex">
 <title>Everqube Seller Tools</title>
 <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon192.png"><link rel="icon" href="./icon192.png">
@@ -110,6 +110,17 @@ header .actions{display:flex;align-items:center;gap:12px}header .actions button{
 .studio-art{position:absolute;right:0;top:0;width:49%;height:100%;object-fit:cover;object-position:50% 28%;z-index:-1;mask-image:linear-gradient(to right,transparent,#000 38%);-webkit-mask-image:linear-gradient(to right,transparent,#000 38%)}
 #app :is(.hero,.front) :is(h1,p,small){display:block;max-width:55%;overflow-wrap:anywhere}
 @media(max-width:600px){#app .hero p{display:none}#app .front h1{font-size:24px}#app .hero{min-height:134px}#app .hero small{letter-spacing:.05em}}
+</style><style>
+#app .studio-art{object-position:50% 15%}
+#app [data-do=tool3] .taskPhoto{object-position:50% 15%}
+.taskPhoto{width:100%;height:clamp(86px,10vw,145px);object-fit:cover;border-radius:12px;object-position:50% 42%}
+#app .pin{top:6px;right:6px;background:#fff;box-shadow:0 2px 7px #15312b22}
+#app .tile{justify-content:flex-start;padding:9px}
+#app .tile .desc,#app .tile em{padding:0 6px 6px}
+#app .tile em{margin-top:auto}
+#stockPreview{margin:12px 0;padding:14px;background:#f4f7f5;border-radius:12px;font-size:14px}
+#stockPreview meter{display:block;width:100%;height:20px;margin-bottom:9px}
+#app button[data-do=guest].primary{margin-top:14px;background:#006853;color:white}
 </style></head>
 <body><aside></aside><main><header id="header"></header><div id="app"></div><p role="status" id="msg"></p></main>
 <nav hidden></nav><dialog id="drawer"></dialog>
@@ -123,15 +134,15 @@ const marketCodes='AE:AED AR:ARS AU:AUD BD:BDT BG:EUR BH:BHD BO:BOB BR:BRL BW:BW
 const markets=Object.fromEntries(marketCodes.map(x=>x.split(':')));
 for(const region of 'AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK'.split(' '))markets[region]='EUR';
 const codes=[...new Set([...Object.values(markets),...(Intl.supportedValuesOf?.('currency')||[])])].filter(c=>/^[A-Z]{3}$/.test(c)).sort();
-let region,preferred;
-try{region=new Intl.Locale(navigator.language).region}catch{}
+let region,preferred,locale="en-US";
+try{locale=new Intl.Locale(navigator.language).toString();region=new Intl.Locale(locale).region}catch{}
 try{preferred=localStorage.getItem('eq.currency')}catch{}
 let unit=codes.includes(preferred)?preferred:markets[region]||'USD';
 function rememberCurrency(c){
  if(!codes.includes(c))return;
  unit=c;try{localStorage.setItem('eq.currency',unit)}catch{}
 }
-const currencyFormat=()=>new Intl.NumberFormat(unit==='INR'?'en-IN':navigator.language,{style:'currency',currency:unit,currencyDisplay:'code'});
+const currencyFormat=()=>new Intl.NumberFormat(unit==='INR'?'en-IN':locale,{style:'currency',currency:unit,currencyDisplay:'code'});
 function selector(label){
  return '<select aria-label="'+label+'" id="currency">'+codes.map(c=>'<option'+(c===unit?' selected':'')+'>'+c+'</option>').join('')+'</select>'
 }
@@ -214,17 +225,30 @@ function display(n,i){
  if((tool===0&&i===0)||(tool===2&&i===2))return adLimit(n,money);
  if(type==='r')return money.format(n);
  if(type==='a')return n?tr('Reorder now|अभी ऑर्डर दें'):tr('Stock sufficient|पर्याप्त स्टॉक');
- if(type==='n')return n.toLocaleString(navigator.language);
+ if(type==='n')return n.toLocaleString(locale);
  return n.toFixed(2)+(type==='x'?'×':type==='%'?'%':'');
 }
 function calculate(){
  el('rows').replaceChildren();
+ el('stockPreview')?.remove();
  if(!form.checkValidity()){
   const bad=form.querySelector(':invalid');
   el('answer').textContent=tr('Check input|मान जाँचें')+' · '+bad.parentNode.firstChild.textContent;
   el('save').textContent=tr('Invalid entries are not saved|गलत मान सेव नहीं होते');return false;
  }
  const result=calc(tool,Array.from(form.elements,f=>Number(f.value)));
+ if(tool===5){
+  const [daily,days,,available]=Array.from(form.elements,f=>Number(f.value));
+  const extra=calc(5,[daily,days+1,Number(form.elements[2].value),available])[0];
+  const visual=document.createElement('div');visual.id='stockPreview';
+  const maximum=Math.max(1,available,extra,result[0]);
+  for(const [label,value] of [['Available|उपलब्ध',available],['Reorder point|ऑर्डर की सीमा',result[0]],['If delivery takes one more day|एक दिन और लगे तो',extra]]){
+   const bar=document.createElement('meter');bar.max=maximum;bar.value=value;
+   bar.setAttribute('aria-label',tr(label));
+   visual.append(tr(label)+' · '+value.toLocaleString(),bar)
+  }
+  el('rows').after(visual)
+ }
  result.forEach((v,i)=>{
   if(i===0){el('answer').textContent=display(v,i);return}
   const line=document.createElement('div'),strong=document.createElement('strong');
@@ -268,6 +292,7 @@ const extras=[
 'M10 3H4v18h6M9 12h12m-5-5 5 5-5 5'];
 icons.push(...extras);
 const side=document.querySelector('aside');
+const questions=['What if orders come back?|ऑर्डर वापस आए तो क्या होगा?','What should I charge?|क्या दाम रखूँ?','Are my ads paying off?|विज्ञापन से फ़ायदा है?','Can I cover my rent?|किराया कैसे निकलेगा?','Can I afford a discount?|कितनी छूट दे सकता हूँ?','When should I restock?|माल कब मँगाऊँ?'];
 const descriptions=['Estimate profit after returns and ad costs.|रिटर्न और विज्ञापन के बाद मुनाफ़ा देखें।','Set a price for your target margin.|अपनी मार्जिन के अनुसार मूल्य तय करें।','Compare ad spend with sales revenue.|विज्ञापन खर्च और बिक्री की तुलना करें।','Find the sales volume that covers costs.|खर्च वसूलने के लिए कितनी बिक्री चाहिए?','See how a discount affects earnings.|छूट का मुनाफ़े पर असर देखें।','Plan when to restock your products.|स्टॉक दोबारा मँगाने का समय जानें।'];
 const account=()=>tr(secret?'Sign out|साइन आउट':read(vault)?'Sign in|लॉग इन करें':'Create local profile|प्रोफ़ाइल बनाएँ');
 function shell(n){
@@ -283,11 +308,11 @@ function shell(n){
 function catalog(n,list,who){
  const heading=n===0?tr('All calculators|सभी कैलकुलेटर'):tr(tabs[n]);
  const search=tr('Search calculators|कैलकुलेटर खोजें');
- app.innerHTML=(n===0?'<div class="hero"><img class="studio-art" src="./studio.webp" alt=""><small>'+tr('SELLER TOOLS|बिक्री टूल')+' · '+unit+'</small><h1>'+(secret||user.name!==tr('Guest|अतिथि')?tr('Hello, |नमस्ते, ')+who:tr('Seller dashboard|विक्रेता डैशबोर्ड'))+'</h1><p>'+tr('Check your margins, ad spend and stock in one place.|मुनाफ़े, विज्ञापन खर्च और स्टॉक की गणना करें।')+'</p></div>':'')+'<div class="row find"><h2>'+heading+'</h2>'+(n===0?'<input type="search" id="search" aria-label="'+search+'" placeholder="'+search+'">':'')+'</div><div class="tilegrid"></div><p id="empty" hidden></p>'+(n===2&&list.length?btn('clearRecent','Clear recent list|हाल की सूची हटाएँ'):'');
+ app.innerHTML=(n===0?'<div class="hero"><img class="studio-art" src="./shop-0.webp" alt=""><small>'+tr('SELLER TOOLS|बिक्री टूल')+' · '+unit+'</small><h1>'+(secret||user.name!==tr('Guest|अतिथि')?tr('Hello, |नमस्ते, ')+who:tr('What do you need today?|आज क्या करना है?'))+'</h1><p>'+tr('Check your margins, ad spend and stock in one place.|मुनाफ़े, विज्ञापन खर्च और स्टॉक की गणना करें।')+'</p></div>':'')+'<div class="row find"><h2>'+heading+'</h2>'+(n===0?'<input type="search" id="search" aria-label="'+search+'" placeholder="'+search+'">':'')+'</div><div class="tilegrid"></div><p id="empty" hidden></p>'+(n===2&&list.length?btn('clearRecent','Clear recent list|हाल की सूची हटाएँ'):'');
  function draw(){
  const q=(el('search')?.value||'').trim().toLowerCase();
- const shown=list.filter(i=>[spec.KEYS[i],spec.TITLES[i],descriptions[i],spec.LABELS[i][0]].join(' ').toLowerCase().includes(q));
- app.querySelector('.tilegrid').innerHTML=shown.map(i=>'<article><button class="tile" data-do="tool'+i+'"><i style="background:'+colors[i]+'">'+icon(i)+'</i><span class="desc"><b>'+tr(spec.TITLES[i])+'</b><small>'+tr(descriptions[i])+'</small></span><em>'+tr('Open calculator|खोलें')+'</em></button><button class="pin" data-do="pin'+i+'" aria-label="'+tr('Favorite|पसंदीदा')+' '+tr(spec.TITLES[i])+'" aria-pressed="'+user.fav.includes(i)+'">'+icon(7)+'</button></article>').join('');
+ const shown=list.filter(i=>[spec.KEYS[i],spec.TITLES[i],questions[i],descriptions[i],spec.LABELS[i][0]].join(' ').toLowerCase().includes(q));
+ app.querySelector('.tilegrid').innerHTML=shown.map(i=>'<article><button class="tile" data-do="tool'+i+'"><img class="taskPhoto" alt="" src="./shop-'+[4,3,2,0,1,5][i]+'.webp"><span class="desc"><b>'+tr(spec.TITLES[i])+'</b><small>'+tr(questions[i])+'</small></span><em>'+tr('Open calculator|खोलें')+'</em></button><button class="pin" data-do="pin'+i+'" aria-label="'+tr('Favorite|पसंदीदा')+' '+tr(spec.TITLES[i])+'" aria-pressed="'+user.fav.includes(i)+'">'+icon(7)+'</button></article>').join('');
  el('empty').hidden=shown.length>0;
  el('empty').textContent=tr(n===0?'No matches. Try a different search.|दूसरा शब्द खोजें।':n===1?'Select a star on Home to add a favorite.|होम पर तारा दबाकर पसंदीदा चुनें।':'Open a calculator to see it here.|यहाँ देखने के लिए कैलकुलेटर खोलें।');
  }
@@ -324,7 +349,14 @@ function render(n){
 function login(){
  fresh=!read(vault);
  const f=(id,label,type)=>'<label>'+tr(label)+'<input required id="'+id+'" type="'+type+'" '+(type==='password'?'pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="'+(fresh?'new-password':'current-password')+'"':'maxlength="32" autocomplete="off"')+'></label>';
- app.innerHTML='<div class="front"><img class="studio-art" src="./studio.webp" alt=""><small>EVERQUBE</small><h1>'+tr(fresh?'Your seller toolkit|आपके बिक्री टूल':'Welcome back|फिर से स्वागत है')+'</h1><p>'+tr('Six calculators. One offline profile.|छह कैलकुलेटर। एक ऑफ़लाइन प्रोफ़ाइल।')+'</p></div><form id="auth">'+(fresh?f('newName','Display name|आपका नाम','text'):'')+f('pin','6-digit PIN|6 अंकों का पिन','password')+(fresh?f('again','Confirm PIN|पिन दोहराएँ','password'):'')+'<button class="wide primary" id="submit">'+tr(fresh?'Create local profile|प्रोफ़ाइल बनाएँ':'Sign in|लॉग इन करें')+'</button></form>'+btn('guest','Continue as guest|अतिथि के रूप में जारी रखें')+'<p class="note">'+tr('Use a unique PIN. No PIN recovery. Guest data clears on sign-out or reload.|अलग पिन चुनें। पिन रिकवरी नहीं है। साइन आउट या रीलोड पर अतिथि डेटा मिटता है।')+'</p>';
+ app.innerHTML='<div class="front"><img class="studio-art" src="./shop-0.webp" alt=""><small>EVERQUBE</small><h1>'+tr(fresh?'Your seller toolkit|आपके बिक्री टूल':'Welcome back|फिर से स्वागत है')+'</h1><p>'+tr('Check a sale or plan your next order. Start without a PIN.|बिक्री या अगले ऑर्डर का हिसाब देखें। बिना पिन शुरू करें।')+'</p></div><form id="auth">'+(fresh?f('newName','Display name|आपका नाम','text'):'')+f('pin','6-digit PIN|6 अंकों का पिन','password')+(fresh?f('again','Confirm PIN|पिन दोहराएँ','password'):'')+'<button class="wide primary" id="submit">'+tr(fresh?'Create local profile|प्रोफ़ाइल बनाएँ':'Sign in|लॉग इन करें')+'</button></form>'+btn('guest','Continue as guest|अतिथि के रूप में जारी रखें')+'<p class="note">'+tr('Use a unique PIN. No PIN recovery. Guest data clears on sign-out or reload.|अलग पिन चुनें। पिन रिकवरी नहीं है। साइन आउट या रीलोड पर अतिथि डेटा मिटता है।')+'</p>';
+ if(fresh){
+  const guest=app.querySelector('[data-do="guest"]');
+  guest.classList.add('primary');
+  guest.textContent=tr('Explore as guest →|बिना खाते के देखें →');
+  el('auth').before(guest);
+  el('auth').insertAdjacentHTML('beforebegin','<h2>'+tr('Save on this device|इस डिवाइस पर सहेजें')+'</h2>');
+ }
  el('auth').onsubmit=async e=>{
  e.preventDefault();
  const name=el('newName')?.value.trim(),pin=el('pin').value;

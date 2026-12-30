@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS seller_pass_links (
+ owner TEXT PRIMARY KEY NOT NULL,
+ order_id TEXT UNIQUE NOT NULL REFERENCES pass_orders(order_id) ON DELETE CASCADE
+) STRICT;
