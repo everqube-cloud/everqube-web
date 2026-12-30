@@ -9,7 +9,7 @@ const assert=require('node:assert/strict')
  p.on('pageerror',e=>errors.push(e.message))
  for(const width of [320,390,768,1366]){
   await p.setViewportSize({width,height:900})
-  for(const route of ['','in','quotes','studio','quotes/?market=in','studio/?market=in','pricing','sale-planner','seller-ai','pro',...['break-even','cod-profit','discount','reorder','roas','selling-price','wholesale'].map(s=>'tools/'+s)]){
+  for(const route of ['','in','quotes','studio','quotes/?market=in','studio/?market=in','pricing','in/pricing','sale-planner','seller-ai','pro',...['break-even','cod-profit','discount','reorder','roas','selling-price','wholesale'].map(s=>'tools/'+s)]){
     await p.goto('http://127.0.0.1:8217/'+route)
     await p.evaluate(()=>document.fonts.ready)
     if(route===""||route==="in"){

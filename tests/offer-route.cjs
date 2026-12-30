@@ -37,7 +37,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert(await p.isVisible('#proInvite a[download]'));await p.click('#proNotify');await check('US$3.99');
  assert(events.includes('/signals/bulk.txt'));assert(events.includes('/signals/custom.txt'));
  for(const [currency,days,price] of [['INR',30,'₹199'],['INR',90,'₹499'],['USD',30,'US$3.99'],['USD',90,'US$9']]){
-  await go('pricing');await p.click('a[href="/pro/?currency='+currency+'&days='+days+'"]');await check(price);
+  await go(currency==='INR'?'in/pricing':'pricing');assert.equal(await p.locator('a[href^="/pro/?currency="]').count(),2);assert(!(await p.innerText('body')).includes(currency==='INR'?'US$':'₹'));await p.click('a[href="/pro/?currency='+currency+'&days='+days+'"]');await check(price);
  }
  assert.deepEqual(errors,[]);console.log(width,'Canadian guide, custom catalogue, four offers and interest signals passed');await p.close()
  }

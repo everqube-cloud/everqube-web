@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),test=require('node:test');
 const src=fs.readFileSync('site/app/index.html','utf8').split('<script>')[1].split('function calculate()')[0];
-const {calc,label}=vm.runInNewContext(src+';({calc,label:(i,x,j)=>{tool=i;return display(calc(i,x)[j],j)}})',{navigator:{language:'en-US'},location:{hash:''},document:{addEventListener(){}}});
+const {calc,label}=vm.runInNewContext(src+';({calc,label:(i,x,j)=>{tool=i;return display(calc(i,x)[j],j)}})',{URLSearchParams,navigator:{language:'en-US'},location:{hash:''},document:{addEventListener(){}}});
 const eq=(i,x,j,y)=>assert.equal(calc(i,x)[j],y);
 test('U01 COD exact zero at 90% RTO is feasible',()=>eq(0,[10,0,1,0,90,0,0,0,0,0],0,0));
 test('U02 COD all returns keep no sales and deduct expenses',()=>eq(0,[10,0,1,2,0,100,0,3,4,0],2,-10));

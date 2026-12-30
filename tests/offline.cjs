@@ -11,7 +11,7 @@ async function verify(missing){
  assert.deepEqual(deleted,['everqube-seller-app-1']);
  let result;
  const read=async url=>{result=null;events.fetch({request:new Request(url),respondWith:p=>result=p});return await result};
- for(const file of ['?src=test','icon192.png','icon512.png','manifest.webmanifest',...(missing?[]:['studio.webp'])])assert((await read(root+file)).length>0);
+ for(const file of ['../look/seller.css','../look/manrope.woff2','?src=test','icon192.png','icon512.png','manifest.webmanifest',...(missing?[]:['shop-0.webp','shop-5.webp','../look/in.webp','../look/us.webp'])])assert((await read(root+file)).length>0);
  for(const path of ['api/purchase','api/planner','pro/','purchase/','checkout/'])assert.equal(await read('https://example.org/'+path),null);
  assert.equal(await read(new Request(root,{method:'POST'})),null);
 }

@@ -40,7 +40,7 @@ for(const currency of ['USD','INR'])for(const days of [30,90]){
   return els;
  };
  const query='?currency='+currency+'&days='+days;
- assert(read('pricing/index.html').includes('/pro/'+query.replace('&','&amp;')));
+ assert(read(currency==='INR'?'in/pricing/index.html':'pricing/index.html').includes('/pro/'+query.replace('&','&amp;')));
  const missing=await load(query,[]);
  assert(missing.plans.hidden);
  const choice=await load(query,['USD','INR']);

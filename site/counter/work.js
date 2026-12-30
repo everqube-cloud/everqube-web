@@ -82,7 +82,7 @@ function update(){
   const unit=val('unit'), india=unit==='INR'
   const phone=val('phone').replace(/[\s()-]/g,'')
   const shop=val('shopName')
-  $('pass').href=['INR','USD'].includes(unit)?'/pro/?currency='+unit+'&days=30':'/pricing/'
+  $('pass').href=['INR','USD'].includes(unit)?'/pro/?currency='+unit+'&days=30':india?'/in/pricing/':'/pricing/'
   $('pass').textContent=india?'30-day planner pass · ₹199 →':unit==='USD'?'30-day planner pass · US$3.99 →':'See planner pricing →'
   let error=''
   if(quote) {
