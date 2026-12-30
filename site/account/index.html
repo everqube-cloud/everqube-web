@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Seller account | Everqube</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/account/account.css"><script defer src="/account/account.js"></script></head>
+<body><main class="wrap"><a href="/" class="brand"><img src="/cube.svg" alt="" width="32" height="34">EVERQUBE</a>
+<h1>Seller account</h1>
+<p id="status" role="status">Checking sign-in options…</p>
+<section hidden id="login"><h2>Welcome to your workspace</h2>
+<p>Save your selling preferences across devices and open a linked Sale Planner pass. Your local dashboard PIN stays on this device.</p>
+<button hidden id="google">Continue with Google</button>
+<form id="sign" method="post"><label>Email address<input id="email" type="email" autocomplete="email" required maxlength="254"></label>
+<button hidden id="emailLink" type="submit">Email me a sign-in link</button>
+<details id="existing"><summary>Already have a password?</summary><label>Account password<input type="password" id="password" autocomplete="current-password" maxlength="512"></label>
+<button type="submit" id="signin">Sign in</button></details></form>
+<p id="help" hidden>New here or forgotten your password? The link creates an account or signs you back in. Open it in this browser within 15 minutes.</p></section>
+<div id="member" hidden><section><p id="identity"></p><button id="logout" class="soft">Sign out</button></section>
+<section><h2>Seller preferences</h2><p>Keep your usual currency and target margin here for reference. Changing them won’t change a report or billing currency.</p>
+<form id="profile" method="post"><label>Display name<input id="name" maxlength="48" required autocomplete="nickname"></label>
+<label>Currency<select id="currency"><option>INR</option><option>USD</option><option>CAD</option><option>GBP</option><option>EUR</option><option>ZAR</option></select></label>
+<label>Target margin (%)<input type="number" id="margin" min="0" max="99" required value="20"></label><button>Save preferences</button></form></section>
+<section><h2>Sale Planner Pro</h2>
+<form id="linkPass" method="post"><p>Already paid? Link one active pass using your recovery file. Keep the file as a backup. Linking won’t charge you or restart the pass.</p>
+<label>Private access code<input id="code" type="password" required pattern="[0-9a-f]{64}" maxlength="64" autocomplete="off"></label>
+<button>Verify and link pass</button><a href="/pricing/">Compare passes</a></form>
+<div id="linked" hidden><p id="usage"></p><a class="cta" href="/pro/?linked=1">Open my pass →</a> <button id="unlink" class="soft">Unlink pass</button></div></section>
+<section hidden id="stats"><h2>Account overview</h2><p id="totals"></p></section>
+<details><summary>Manage saved data</summary><p>Clear your seller preferences and unlink your pass. Your login, local PIN profile and payment records will remain. For account deletion, <a href="/contact/">contact support</a>.</p><button id="remove" class="soft">Clear seller preferences and unlink</button></details></div>
+<footer><a href="/app/">Local dashboard</a><a href="/sale-planner/">Free planner</a><a href="/privacy/">Privacy</a></footer></main></body></html>

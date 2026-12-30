@@ -71,6 +71,17 @@ Mug,500,220,10,30,10`}))
   el('exampleLink').href='./';
   el('exampleLink').textContent='Try the US example';
  }
+ if(market==='ca'){
+  // Three independent orders, one print each. Cost includes $8 for printing and packing.
+  for(const [k,v] of Object.entries({rate:'25',discount:'20',margin:'20',source:`sku,price,cost,fee_percent,minutes,units
+Print - $8 postage,40,16,10,12,1
+Print - $10 postage,40,18,10,12,1
+Print - $12 postage,40,20,10,12,1`}))
+   el(k).value=el(k).defaultValue=v;
+  el('template').href='./prints-ca.csv';
+  el('exampleLink').href='../guides/ca/';
+  el('exampleLink').textContent='Print example: $8 printing and packing plus the postage shown in each row. See the calculation →';
+ }
  if(['ca' ,'uk','us'].includes(market))el('unit').value={ca:'CAD',uk:'GBP',us:'USD'}[market];
  initialUnit=el('unit').value;
 }

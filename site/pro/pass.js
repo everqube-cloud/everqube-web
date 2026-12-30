@@ -2,6 +2,7 @@
 const el=id=>document.getElementById(id);
 const say=s=>el('status').textContent=s;
 const hex=a=>Array.from(new Uint8Array(a),x=>x.toString(16).padStart(2,'0')).join('');
+let linkedPass=false;
 let generation=0, markets=[],url,revision=0,busy=false,ready=false;
 function invalidate(){
  revision++;
@@ -47,7 +48,7 @@ for(const id of ['unit','source','rate','discount','margin'])el(id).oninput=inva
 el('fields').onsubmit=e=>e.preventDefault();
 async function call(data,code=el('code').value.trim()){
  const started=generation;
- const r=await fetch('/api/planner',data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,code})}:{});
+ const r=await fetch(data&&linkedPass?'/api/account':'/api/planner',data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(linkedPass?data:{...data,code})}:{});
  const a=await r.json();
  if(started!==generation)throw Error("stale");
  if(!r.ok)throw Error(a.status||'check');
@@ -147,6 +148,7 @@ el('export').onclick=()=>task(async()=>{
  el('output').hidden=false;
 });
 function wipe(){
+ linkedPass=false;
  generation++;
  invalidate();
  el('fields').reset();
@@ -182,6 +184,11 @@ call().then(a=>{
   el('billing').textContent=blocked?'This pass is unavailable.':('Your choice · '+el(offers[selected][2]).textContent+' · '+term+' exports');
   if(blocked)markets=[];
  }
+ if(query.get('linked')==='1')return task(async()=>{
+  linkedPass=true;
+  try{active(await call({action:'restore'}))}
+  catch(e){linkedPass=false;throw e}
+ });
  let code;try{code=sessionStorage.getItem('eq-resume');sessionStorage.removeItem('eq-resume')}catch{}
  if(code){el('clear').hidden=false;el('code').value=code;return el('restore').click()}
  el('plans').hidden=!markets.length;say(blocked?'This currency is unavailable. See prices or restore an existing pass.':markets.length?'Save your access code before paying, or restore an existing pass.':'Checkout closed. Existing passes can still be restored.');
