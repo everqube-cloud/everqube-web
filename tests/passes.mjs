@@ -39,11 +39,11 @@ await closeExpired(db,o.account,99+30*86400);
 assert.throws(()=>insert({...o,id:'again'}));
 await closeExpired(db,o.account,100+30*86400);
 insert({...o,id:'again'});
-for(const page of ['terms','sale-planner','contact','pricing']){
+for(const page of ['terms','sale-planner','contact','pricing','in/pricing']){
  const s=readFileSync('site/'+page+'/index.html','utf8');
  assert(!/US\$9 (per|once|Sale Planner|catalog)/.test(s));
- if(page==='pricing'||page==='sale-planner'){
-  for(const amount of ['₹199','₹499','30 days','90 days','/pro/'])assert(s.includes(amount));
+ if(page.endsWith('pricing')||page==='sale-planner'){
+  for(const amount of ['30 days','90 days','/pro/',...(page==='pricing'?['US$3.99','US$9']:page==='in/pricing'?['₹199','₹499']:[])])assert(s.includes(amount));
  }
 }
 console.log('Pass renewal boundary and paid pricing copy passed');

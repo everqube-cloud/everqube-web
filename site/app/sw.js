@@ -1,6 +1,7 @@
-const prefix='everqube-seller-app-', version=prefix+'14';
+const prefix='everqube-seller-app-', version=prefix+'16';
 const root=self.registration.scope;
 const photos=Array.from({length:6},(_,i)=>new URL('shop-'+i+'.webp',root).href);
+photos.push(...['us.webp','in.webp','manrope.woff2','seller.css'].map(name=>new URL('/look/'+name,root).href));
 const assets=['./','manifest.webmanifest','icon192.png','icon512.png'].map(path=>new URL(path,root).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(version);

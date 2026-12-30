@@ -21,6 +21,11 @@ function wholesale(data){
 if(typeof module!=='undefined')module.exports=wholesale;
 else{
  const get=id=>document.getElementById(id),form=get('deal');
+ if(new URLSearchParams(location.search).get('market')==='us'){
+   for(const [key,value] of Object.entries({currency:'USD',offer:'14',cost:'10',fixed:'40'})){
+     form.elements.namedItem(key).value=value;
+   }
+ }
  let revision=0;
  function render(){
   revision++;

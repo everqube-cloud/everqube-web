@@ -10,7 +10,7 @@ const fill=(id,n)=>p.fill('#'+id,n),click=s=>p.click(s)
 const check=async t=>{a.match(await p.innerText('#bill'),t);await fit()}
 for(const width of [320,390,1280]){
  await p.setViewportSize({width,height:920})
- await p.goto('http://127.0.0.1:8217/')
+ await p.goto('http://127.0.0.1:8217/in/')
  await p.waitForSelector('#buy')
  await check(/₹100/)
  await p.screenshot({path:'/tmp/shop'+width+'.png'})

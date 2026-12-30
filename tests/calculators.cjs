@@ -42,5 +42,5 @@ if(language==='en'){
  }
  console.log(codes.length,'currencies, 11 locales, 2 languages, 6 tools and 3000 minimum-price cases passed')
 }
-`,{assert,language,expect,navigator:{language},location:{hash:''},document:{addEventListener(){}},console})
+`,{assert,language,expect,URLSearchParams,navigator:{language},location:{hash:''},document:{addEventListener(){}},console})
 }

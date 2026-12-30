@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; form-action 'none'; base-uri 'none'">
+<title>Free offer flyer maker for WhatsApp | Everqube</title>
+<meta name="description" content="Turn a product photo and a price into a poster for WhatsApp or your shop.">
+<link rel="canonical" href="https://everqube.com/studio/">
+<link rel="icon" href="/cube.svg"><link rel="stylesheet" href="/counter/work.css">
+<script src="/counter/work.js" defer></script><link rel="stylesheet" href="/look/seller.css"><script defer src="/look/market.js"></script></head>
+<body>
+<header><nav><a href="/"><img src="/cube.svg" alt="" width="29"> EVERQUBE</a>
+<a href="/quotes/" >Quotes</a><a href="/studio/" aria-current="page">Flyers</a><a href="/app/">Dashboard</a></nav></header>
+<main>
+<section class="intro"><div><small>SHOP COUNTER &nbsp; / &nbsp; STUDIO</small>
+<h1>Design an offer flyer</h1><p>Turn a product photo and a price into a poster for WhatsApp or your shop.</p><details class="coach"><summary>Help with an offer flyer</summary>
+ <div><strong>How do I reuse a product?</strong><p>Choose the currency you used in Quotes. Select a saved item in My product catalog or type a name and unit price. Selecting another product replaces the item in the flyer.</p><strong>Try this example</strong><p>Try “Saturday special” as the headline, “Box of six cupcakes” as the product, and “Pickup by 5 pm” in the details. Use a photo with the product near the centre.</p><strong>What to do next</strong><p>Check the crop, date and public phone number. Download the PNG before leaving. If the image fails, use a smaller JPG or PNG, or remove it for an illustrated design.</p></div></details><noscript>Enable JavaScript to use the editor.</noscript></div><img id="portrait" width="360" height="190" alt=""></section>
+<div class="layout">
+<section id="editor">
+<div class="bar"><h2>Shop details</h2><button id="example">Try an example</button></div>
+<label>Business name<input id="shopName" maxlength="48" placeholder="Your shop" autocomplete="off"></label>
+<div class="pair"><label>Public phone (optional)<input type="tel" id="phone" placeholder="+ country code and number" maxlength="24"></label>
+<label>Currency<select id="unit"><option>USD</option><option>INR</option><option>CAD</option><option>GBP</option><option>EUR</option><option>ZAR</option></select></label></div>
+<p>Use your country code. Changing currency keeps the same numbers. Check prices again.</p>
+<h2>Your offer</h2>
+<label>Headline<input id="headline" placeholder="Weekend special" maxlength="32"></label>
+<label>Design<select id="theme"><option>Midnight & mango</option><option>Mint & forest</option></select></label>
+<label>Photo (optional, JPG or PNG up to 5 MB)<input id="photo" type="file" accept="image/png,image/jpeg"></label>
+<button id="remove" hidden>Remove photo</button><p id="photoStatus" role="status"></p>
+<div id="lines"></div>
+<label>Offer details<input id="note" placeholder="In store until Sunday" maxlength="50"></label>
+<details open><summary>My product catalog</summary>
+<p>Save product names and unit prices in this browser for quotes and flyers. Anyone using this browser can see them. Saving the same name and currency replaces its price.</p>
+<div id="catalog"></div><p id="notice" role="status"></p></details>
+</section>
+<aside><div class="bar"><h2>Customer preview</h2><a href="#editor">Edit ↑</a></div>
+<canvas width="1080" height="1350" aria-label="Offer flyer preview"></canvas>
+<p id="error" role="status"></p>
+<button id="export" class="primary" disabled>Download flyer · PNG</button>
+<p>1080 × 1350 pixels. Use a photo you own. Check the crop before sharing.</p>
+<p>Free to use. Drafts disappear when you reload. The catalog saves only product names, prices and currencies.</p>
+<div class="next"><strong>Will the discount still pay?</strong><p>Compare your prices in <a href="/sale-planner/">Sale Planner</a> for free. Paid passes cover planner reports only.</p><a id="pass" href="/pricing/">View planner passes →</a></div>
+</aside></div></main>
+<footer><a href="/">Shop counter</a> · <a href="/pricing/">Pricing</a> · <a href="/privacy/">Privacy</a> · <a href="/contact/">Help</a></footer>
+</body></html>

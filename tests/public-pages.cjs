@@ -4,7 +4,7 @@ function run(id,x){
  const form={id,checkValidity:()=>true,addEventListener(){}},rows=[],nodes={picker:{},currency:{},answer:{},rows:{replaceChildren(){},append(el){rows.push(el.text)}}};
  if(id==='reorder'){delete nodes.picker;delete nodes.currency}
  const document={querySelector:()=>form,getElementById:id=>nodes[id],querySelectorAll:()=>[],createElement:()=>({append(t,n){this.text=n.textContent}})};
- vm.runInNewContext(src,{navigator:{language:'en-US'},document,FormData:class{constructor(){return Object.entries(x)}}});
+ vm.runInNewContext(src,{URLSearchParams,location:{search:''},navigator:{language:'en-US'},document,FormData:class{constructor(){return Object.entries(x)}}});
  return [nodes.answer.textContent,...rows].map(t=>t.replace(/\s+/g,' '));
 }
 assert.deepEqual(run('break-even',{fixed:.07,price:.03,cost:.02,qty:7}),['7','USD 0.01','USD 0.00']);
