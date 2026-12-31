@@ -1,34 +1,5 @@
 /*
-  X-Content-Type-Options: nosniff
-  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Robots-Tag: noindex, nofollow
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src 'self'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
   Referrer-Policy: no-referrer
-  X-Frame-Options: DENY
-  Content-Security-Policy: frame-ancestors 'none'; base-uri 'none'; object-src 'none'
-  Strict-Transport-Security: max-age=2592000
-/games/*
-  X-Robots-Tag: noindex, nofollow
-/ai/*
-  X-Robots-Tag: noindex, nofollow
-/games/h01/sw.js
-  Cache-Control: no-cache
-/ai/bidpilot/sw.js
-  Cache-Control: no-cache
-
-/app/sw.js
-  Cache-Control: no-cache
-/checkout/*
-  Cache-Control: no-store
-/purchase/*
-  Cache-Control: no-store
-
-/signals/*
-  X-Robots-Tag: noindex, nofollow
-  Cache-Control: no-store
-
-/pro/*
-  Cache-Control: private, no-store
-  X-Robots-Tag: noindex, nofollow
-
-/account/*
-  Cache-Control: private, no-store
-  X-Robots-Tag: noindex, nofollow
+  X-Content-Type-Options: nosniff
