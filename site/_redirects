@@ -5,3 +5,4 @@
 /reports/* /index.html 200
 /dashboard* /index.html 200
 /auth/* /index.html 200
+/test /index.html 200

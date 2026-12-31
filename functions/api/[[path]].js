@@ -8,7 +8,7 @@ export function onRequest({ request }) {
   if (request.method === "GET" && ["/api/config", "/api/health"].includes(path))
     return Response.json(
       {
-        release: "accessguard-preview-2",
+        release: "accessguard-preview-3",
         currency: request.cf?.country === "IN" ? "INR" : "USD",
         scans: false,
         checkout: false,
