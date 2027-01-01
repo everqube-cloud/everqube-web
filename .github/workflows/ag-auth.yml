@@ -1,0 +1,113 @@
+name: AccessGuard isolated auth staging
+on:
+  push:
+    branches: [accessguard-staging]
+    paths: ['.github/workflows/ag-auth.yml']
+permissions: {}
+concurrency: accessguard-staging-auth
+jobs:
+  publish:
+    if: github.repository == 'everqube-cloud/everqube-web' && github.ref == 'refs/heads/accessguard-staging'
+    runs-on: ubuntu-latest
+    environment: accessguard-staging
+    timeout-minutes: 4
+    steps:
+      - name: Prepare sign-in test Worker
+        shell: bash
+        run: |
+          cat >auth.mjs <<'WORKER'
+          const base='https://vmmgrxnnjcczbeywdwrl.supabase.co', apikey='sb_publishable_OQfRFXN49CXMQGqenOJGIg_1vgu-RUJ';
+          const html=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AccessGuard | Staging sign-in</title>
+          <style>body{background:#f5f7fc;color:#142442;font:1.06rem/1.55 system-ui;margin:0}main{margin:8vh auto;max-width:30rem;padding:clamp(20px,5vw,48px);background:white;border-radius:20px;border:1px solid #dbe2ee}strong{color:#204dc0}input,button{width:100%;font:inherit;padding:12px;border-radius:9px;border:1px solid #738099;box-sizing:border-box;margin:8px 0}button{background:#204dc0;color:white;cursor:pointer}small{display:block;margin-top:28px;color:#45546c}button:disabled{opacity:.65}</style>
+          <main><strong>Everqube AccessGuard · Staging</strong><h1>Check your sign-in</h1><p>Use an existing Everqube account. Open the emailed link in this browser. Website scans and billing are disabled.</p>
+          <form id="login" method="post" hidden><label>Email address<input required type="email" autocomplete="email" id="email"></label><button>Send sign-in link</button></form><p role="status" id="msg">Checking sign-in availability…</p>
+          <small>Everqube AccessGuard tests publicly accessible pages against detectable automated WCAG 2.2 Level AA criteria. Automated scans do not replace a manual audit, do not constitute legal advice, and do not guarantee legal compliance.</small></main><script src="/auth.js"></script></html>`;
+          function client(){
+           const form=document.querySelector('form'),msg=document.querySelector('#msg'),btn=form.querySelector('button');
+           const b64=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
+           async function post(path,body){
+           const response=await fetch(base+'/auth/v1/'+path,{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error'});
+           if(!response.ok)throw Error();return response.json()
+           }
+           async function init(){
+           const params=new URLSearchParams(location.search), code=params.get('code');
+           history.replaceState(null,'',location.pathname);
+           if(code){
+           const verifier=sessionStorage.getItem('ag.verifier');sessionStorage.removeItem('ag.verifier');
+           if(!verifier)throw Error();
+           const result=await post('token?grant_type=pkce',{auth_code:code,code_verifier:verifier});
+           if(!result.access_token)throw Error();
+           const headers={Authorization:'Bearer '+result.access_token};
+           try{
+           const check=await fetch('/api/session',{headers,redirect:'error'});
+           if(!check.ok||!(await check.json()).authenticated)throw Error();
+           msg.textContent='Sign-in verified. Your account passed the profile access check. This test does not save your session.';
+           }finally{await fetch(base+'/auth/v1/logout?scope=local',{method:'POST',headers:{...headers,apikey}}).catch(()=>{})}
+           return
+           }
+           if(params.has('error')||!(await (await fetch('/api/health')).json()).auth)throw Error();
+           form.hidden=false;msg.textContent='';
+           form.onsubmit=async e=>{
+           e.preventDefault();btn.disabled=true;
+           try{
+           const v=b64(crypto.getRandomValues(new Uint8Array(48)));sessionStorage.setItem('ag.verifier',v);
+           const challenge=b64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))));
+           await post('otp?redirect_to='+encodeURIComponent(location.origin+'/dashboard'),{email:document.querySelector('#email').value.trim(),create_user:false,code_challenge:challenge,code_challenge_method:'s256'});
+           msg.textContent='Check your inbox if you have an account. Use this browser to open the link.';
+           }catch{msg.textContent='Unable to request a link. Check your address or try again later.';btn.disabled=false}
+           }
+           }
+           init().catch(()=>{msg.textContent='Sign-in could not be verified. Open the sign-in page again and request a fresh link.'})
+          }
+          export default {async fetch(req,env){
+           const path=new URL(req.url).pathname;
+           const reply=(data,status=200,type='application/json')=>new Response(typeof data==='string'?data:JSON.stringify(data),{status,headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self' "+base+"; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}});
+           if(req.method!=='GET')return reply({error:'Disabled in staging'},405);
+           if(['/','/auth/login','/dashboard'].includes(path))return reply(html,200,'text/html');
+           if(path==='/auth.js')return reply('const base='+JSON.stringify(base)+',apikey='+JSON.stringify(apikey)+';('+client.toString()+')()',200,'text/javascript');
+           try{
+           const get=(p,headers)=>fetch(base+p,{headers:{apikey,...headers},redirect:'error',signal:AbortSignal.timeout(5000)});
+           if(path==='/api/health'){
+           const response=await get('/auth/v1/settings',{}),auth=response.ok&&(await response.json()).external?.email===true;
+           return reply({stage:'auth',auth,bindings:!!(env.SCAN_QUEUE&&env.REPORTS_BUCKET&&env.MYBROWSER),scans:false,checkout:false},auth?200:503)
+           }
+           if(path==='/api/session'){
+           const Authorization=req.headers.get('Authorization');
+           if(!/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(Authorization||''))return reply({authenticated:false},401);
+           const user=await get('/auth/v1/user',{Authorization});
+           if(!user.ok)return reply({authenticated:false},user.status>=500?503:401);
+           const u=await user.json();if(!u.email_confirmed_at||!u.id)return reply({authenticated:false},403);
+           const profile=await get('/rest/v1/ag_profiles?select=id&limit=1&id=eq.'+encodeURIComponent(u.id),{Authorization});
+           if(!profile.ok)return reply({authenticated:false},503);
+           const rows=await profile.json();
+           if(!Array.isArray(rows)||rows.some(row=>row.id!==u.id))return reply({authenticated:false},403);
+           return reply({authenticated:true,profileExists:rows.length===1})
+           }
+           return reply({error:'Unavailable in staging'},404)
+           }catch{return reply({error:'Connection unavailable'},503)}
+          }}
+          WORKER
+          node --check auth.mjs
+          cat >metadata.json <<'META'
+          {"main_module":"auth.mjs","compatibility_date":"2026-06-01","bindings":[{"type":"browser","name":"MYBROWSER"},{"type":"queue","name":"SCAN_QUEUE","queue_name":"ag-staging-scans"},{"type":"r2_bucket","name":"REPORTS_BUCKET","bucket_name":"everqube-accessguard-staging-reports"}]}
+          META
+      - name: Install isolated Worker only if name is unused
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          url=https://api.cloudflare.com/client/v4/accounts/e37c50643ab4e3f54e9fb34bafcbe551/workers/scripts
+          worker=$url/everqube-accessguard-staging
+          call(){ curl -sS --max-time 30 -H "Authorization: Bearer $CF_TOKEN" "$@" >response.json; jq -e '.success == true' response.json >/dev/null || { jq '.errors[]?.code' response.json; exit 1; }; }
+          call "$url"
+          jq -e '[.result[]|select(.id=="everqube-accessguard-staging")]|length==0' response.json >/dev/null
+          call -X PUT "$worker" -F 'metadata=@metadata.json;type=application/json' -F 'auth.mjs=@auth.mjs;type=application/javascript+module'
+          call -X POST "$worker/subdomain" -H 'Content-Type: application/json' --data '{"enabled":true,"previews_enabled":false}'
+      - name: Verify auth provider and private resource bindings
+        run: |
+          set -eu
+          url=https://everqube-accessguard-staging.everqubetech.workers.dev
+          curl -fsS --retry 5 --retry-delay 4 --retry-all-errors "$url/api/health" | jq -e '.auth and .bindings and .checkout==false and .scans==false'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$url/api/session")" = 401
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer invalid.invalid.invalid' "$url/api/session")" = 401
