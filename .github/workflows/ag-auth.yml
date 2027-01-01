@@ -66,10 +66,10 @@ jobs:
            if(['/','/auth/login','/dashboard'].includes(path))return reply(html,200,'text/html');
            if(path==='/auth.js')return reply('const base='+JSON.stringify(base)+',apikey='+JSON.stringify(apikey)+';('+client.toString()+')()',200,'text/javascript');
            try{
-           const get=(p,headers)=>fetch(base+p,{redirect:'error',headers:{apikey,Accept:'application/json',...headers}});
+           const get=(p,headers)=>fetch(base+p,{redirect:'manual',headers:{apikey,Accept:'application/json',...headers},signal:AbortSignal.timeout(8000)});
            if(path==='/api/health'){
            const response=await get('/auth/v1/settings',{}),auth=response.ok&&(await response.json()).external?.email===true;
-           return reply({stage:'auth',auth,bindings:!!(env.SCAN_QUEUE&&env.REPORTS_BUCKET&&env.MYBROWSER),scans:false,checkout:false},auth?200:503)
+           return reply({stage:'auth',providerStatus:response.status,auth,bindings:!!(env.SCAN_QUEUE&&env.REPORTS_BUCKET&&env.MYBROWSER),scans:false,checkout:false},auth?200:503)
            }
            if(path==='/api/session'){
            const Authorization=req.headers.get('Authorization');
@@ -84,7 +84,7 @@ jobs:
            return reply({authenticated:true,profileExists:rows.length===1})
            }
            return reply({error:'Unavailable in staging'},404)
-           }catch(err){return reply({error:'Connection unavailable',reason:err.name,timeout:err.message.includes('timeout'),dns:err.message.includes('DNS')},503)}
+           }catch(err){return reply({error:'Connection unavailable',reason:err.name},503)}
           }}
           WORKER
           node --check auth.mjs
