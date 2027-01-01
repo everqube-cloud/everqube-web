@@ -27,7 +27,11 @@ jobs:
            const b64=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
            async function post(path,body){
            const response=await fetch(base+'/auth/v1/'+path,{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error'});
-           if(!response.ok)throw Error();return response.json()
+           if(!response.ok){
+            const detail=await response.json().catch(()=>({}));
+            throw Object.assign(Error(),{status:response.status,code:detail?.code,delay:Number(response.headers.get('Retry-After'))});
+           }
+           return response.json()
            }
            const key='__Host-ag-pkce=';
            const read=()=>document.cookie.split('; ').find(item=>item.startsWith(key))?.slice(key.length);
@@ -53,15 +57,44 @@ jobs:
            }
            if(params.has('error'))return fail('The email link was rejected or expired. Please request a fresh link.');if(!(await (await fetch('/api/health')).json()).auth)throw Error();
            form.hidden=false;msg.textContent='';
+           const limitKey='ag.emailRetry';
+           let timer;
+           function pause(until,quota){
+            clearInterval(timer);
+            const label=quota?'The shared email limit was reached. No new link was sent. Allow up to an hour before trying again.':'Too many attempts. No new link was sent. Please wait.';
+            msg.textContent=label;
+            btn.disabled=true;
+            const tick=()=>{
+             const left=Math.ceil((until-Date.now())/1000);
+             if(left>0){btn.textContent='Button unlocks in '+left+'s';return}
+             clearInterval(timer);btn.disabled=false;btn.textContent='Send sign-in link';
+            };
+            timer=setInterval(tick,1000);tick()
+           }
+           function restore(){
+            try{const state=JSON.parse(localStorage.getItem(limitKey)||'null');
+             if(state?.until>Date.now()&&state.until<=Date.now()+86400000){pause(state.until,state.quota);return true}
+            }catch{}
+            return false
+           }
+           restore();
            form.onsubmit=async e=>{
-           e.preventDefault();btn.disabled=true;
+           e.preventDefault();if(btn.disabled||restore())return;btn.disabled=true;msg.textContent='Requesting a link…';
            try{
            const v=b64(crypto.getRandomValues(new Uint8Array(48)));if(!navigator.cookieEnabled)return fail('Allow first-party cookies in this browser and retry.');
            const challenge=b64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))));
            await post('otp?redirect_to='+encodeURIComponent(location.origin+'/dashboard'),{email:document.querySelector('#email').value.trim(),create_user:false,code_challenge:challenge,code_challenge_method:'s256'});
            save(v,600);if(read()!==v)return fail('Please enable first-party cookies before using the link.');sessionStorage.removeItem('ag.verifier');
            msg.textContent='Check your inbox if you have an account. Use this browser to open the link.';
-           }catch{msg.textContent='Unable to request a link. Check your address or try again later.';btn.disabled=false}
+            }catch(err){
+            if(err.status===429){
+             const quota=err.code==='over_email_send_rate_limit';
+             const until=Date.now()+1000*Math.min(86400,err.delay>0?err.delay:60);
+             try{localStorage.setItem(limitKey,JSON.stringify({until,quota}))}catch{}
+             pause(until,quota);return
+            }
+            msg.textContent='Could not confirm the email request. Check your connection and try again later.';btn.disabled=false
+           }
            }
            }
            init().catch(()=>fail('Sign-in could not finish. Check your connection and try again.'))
