@@ -79,7 +79,7 @@ jobs:
            let owner='ci';
            if(!smoke){
            if(!/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(authorization))return reply({error:'Sign in first.'},401);
-           const res=await fetch(base+'/auth/v1/user',{headers:{apikey,authorization},redirect:'error'});
+           const res=await fetch(base+'/auth/v1/user',{headers:{apikey,authorization},redirect:'manual'});
            const user=res.ok?await res.json():null;
            if(!user?.email_confirmed_at||!user.id)return reply({error:'Sign in again.'},401);
            owner=user.id
@@ -94,7 +94,7 @@ jobs:
            let u;try{u=guard((await req.json()).url)}catch{return reply({error:'Use a public HTTPS page without credentials, query or fragment.'},400)}
            if(smoke&&u.href!=='https://everqube.com/')return reply({error:'Test target restricted'},403);
            const key=await writer(bucket);
-           const rpc=async (name,args)=>fetch(base+'/rest/v1/rpc/ag_stage_'+name,{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:JSON.stringify({secret:key,...args}),redirect:'error'});
+           const rpc=async (name,args)=>fetch(base+'/rest/v1/rpc/ag_stage_'+name,{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:JSON.stringify({secret:key,...args}),redirect:'manual'});
            const ready=await rpc('ready',{});
            if(!ready.ok||await ready.json()!==true)return reply({error:'Staging storage awaiting verification'},503);
            const day=new Date().toISOString().slice(0,10);
@@ -149,7 +149,7 @@ jobs:
            const form=document.querySelector('form'),msg=document.querySelector('#msg'),btn=form.querySelector('button');
            const b64=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
            async function post(path,body){
-           const response=await fetch(base+'/auth/v1/'+path,{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error'});
+           const response=await fetch(base+'/auth/v1/'+path,{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'manual'});
            if(!response.ok){
             const detail=await response.json().catch(()=>({}));
             throw Object.assign(Error(),{status:response.status,code:detail?.code,delay:Number(response.headers.get('Retry-After'))});
@@ -172,7 +172,7 @@ jobs:
            sessionStorage.removeItem('ag.verifier');
            const headers={Authorization:'Bearer '+result.access_token};
            {
-           const check=await fetch('/api/session',{headers,redirect:'error'});
+           const check=await fetch('/api/session',{headers,redirect:'manual'});
            if(!check.ok||!(await check.json()).authenticated)return fail('Email verified, but profile verification failed. Please report this step to support.');
            msg.textContent='Sign-in verified. Stay on this tab to scan.';showScanner(headers);
            }
@@ -233,9 +233,9 @@ jobs:
            const get=(p,headers)=>fetch(base+p,{redirect:'manual',headers:{apikey,Accept:'application/json',...headers},signal:AbortSignal.timeout(8000)});
            if(path==='/api/health'){
            const response=await get('/auth/v1/settings',{}),auth=response.ok&&(await response.json()).external?.email===true;
-           const ready=await fetch(base+'/rest/v1/rpc/ag_stage_ready',{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:JSON.stringify({secret:await writer(env.REPORTS_BUCKET)}),redirect:'error'});
+           const ready=await fetch(base+'/rest/v1/rpc/ag_stage_ready',{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:JSON.stringify({secret:await writer(env.REPORTS_BUCKET)}),redirect:'manual'});
            const storage=ready.ok&&await ready.json()===true;
-           return reply({stage:'scanning',storage,providerStatus:response.status,auth,bindings:!!(env.SCAN_QUEUE&&env.REPORTS_BUCKET&&env.MYBROWSER),scans:storage,checkout:false},auth?200:503)
+           return reply({stage:'scanning',storage,storageStatus:ready.status,providerStatus:response.status,auth,bindings:!!(env.SCAN_QUEUE&&env.REPORTS_BUCKET&&env.MYBROWSER),scans:storage,checkout:false},auth?200:503)
            }
            if(path==='/api/session'){
            const Authorization=req.headers.get('Authorization');
@@ -250,7 +250,7 @@ jobs:
            return reply({authenticated:true,profileExists:rows.length===1})
            }
            return reply({error:'Unavailable in staging'},404)
-           }catch(err){return reply({error:'Connection unavailable',reason:err.name},503)}
+           }catch(err){return reply({error:'Connection unavailable',reason:err.name,kind:/redirect/i.test(err.message)?'redirect':/json/i.test(err.message)?'format':'network'},503)}
           }}
           WORKER
           node --check auth.mjs
