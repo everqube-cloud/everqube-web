@@ -25,7 +25,7 @@ jobs:
            if(!r.ok)throw Error([path,r.status,data.error,data.reason,data.status,data.detail].join(' '))
            return data
           }
-          const targets=[2,12]
+          const targets=[1,3,4,5,11,13,15,19,6,7,8,9,10,14,16,20]
           async function reconcile(){
            const id=process.env.RID,secret=process.env.RSECRET
            delete process.env.RID;delete process.env.RSECRET
@@ -53,11 +53,11 @@ jobs:
            delete process.env.HOOK
            const browser=await chromium.launch({channel:'chrome',headless:true})
            try{
-           for(const n of targets){
+           async function execute(n){
            const c=await api(n+'/status')
            assert(c.key.startsWith('rzp_test_')&&c.n===n)
            console.log('CASE',n,c.status,c.currency,c.tier)
-           if(c.status!=='created')continue
+           if(c.status!=='created')return
            const context=await browser.newContext({locale:'en-IN',viewport:{width:1280,height:900}})
            const p=await context.newPage()
            p.setDefaultTimeout(5500)
@@ -70,7 +70,7 @@ jobs:
            await p.waitForFunction(()=>document.querySelector('pre').textContent.includes('rzp_test_'))
            await p.getByText('Test checkout').click()
            const wait=ms=>p.waitForTimeout(ms)
-           await wait(6200)
+           await wait(6500)
            const frames=()=>context.pages().flatMap(pg=>pg.frames()).filter(f=>/^https:\/\/([a-z0-9-]+\.)*razorpay.com\//.test(f.url()))
            const inspect=async()=>{for(const f of frames()){
            const body=(await f.locator('body').innerText({timeout:1000}).catch(()=>'')).replace(/\s+/g,' ').replace(/[0-9]{8,}/g,'***')
@@ -110,7 +110,7 @@ jobs:
              const otp=frame.locator('input[name="otp"]:visible,input[autocomplete="one-time-code"]:visible,input[placeholder*="OTP" i]:visible,input[id="otp"]:visible')
              const txt=await frame.locator('body').innerText({timeout:600}).catch(()=>'')
              if(!entered&&await otp.count()&&/otp/i.test(txt)&&!/saved cards|login to/i.test(txt)){
-              await otp.first().fill('123456',{timeout:1200});entered=true
+              await otp.first().fill('123456',{timeout:3500});entered=true
               const submit=frame.getByText(/^(Submit|Verify|Pay Now|Verify and Pay)$/i).filter({visible:true}).first()
               if(await submit.isVisible())await submit.click({timeout:1500}).catch(()=>{})
               acted=true;break
@@ -123,11 +123,18 @@ jobs:
             await wait(900)
            }
            await inspect()
-           }catch(err){console.log('STOP',n,err.name)}
+           }catch(err){console.log('STOP',n,err.name,err.message.split('\n')[0].slice(0,80));for(const f of context.pages().flatMap(pg=>pg.frames()).filter(f=>f.url().startsWith('https://api.razorpay.com/'))){console.log('LAST',n,(await f.locator('body').innerText({timeout:500}).catch(()=>'' )).replace(/\s+/g,' ').slice(-220))}}
            finally{await context.close()}
            const end=await api(n+'/status')
            console.log('RESULT',n,end.status,end.receipt,end.unlocked)
            }
+           let failure=0
+           for(let start=0;start<targets.length;start+=2){
+            const results=await Promise.allSettled(targets.slice(start,start+2).map(execute))
+            for(const r of results) if(r.status==='rejected'){console.log('FAILED CASE',r.reason.name);failure++}
+           }
+           for(const n of targets){const x=await api(n+'/status');console.log('FINAL',n,x.status,x.receipt,x.unlocked);if(!x.receipt||!x.unlocked)failure++}
+           if(failure)throw Error('Some checkout cases require review')
            }finally{await browser.close()}
           }
           main().catch(e=>{console.error(e.message.slice(0,240));process.exitCode=1})
