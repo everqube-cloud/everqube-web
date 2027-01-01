@@ -26,3 +26,18 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsS --max-time 15 -H "Authorization: Bearer $CF_TOKEN" https://api.cloudflare.com/client/v4/accounts/e37c50643ab4e3f54e9fb34bafcbe551/workers/scripts | jq -e '.success == true' >/dev/null
+      - name: Read staging queue names
+        shell: bash
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 15 -H "Authorization: Bearer $CF_TOKEN" https://api.cloudflare.com/client/v4/accounts/e37c50643ab4e3f54e9fb34bafcbe551/queues | jq -e '.success == true and ([.result[].queue_name] | contains(["ag-staging-scans","ag-staging-dead"]))' >/dev/null
+      - name: Read private staging bucket metadata
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 15 -H "Authorization: Bearer $CF_TOKEN" https://api.cloudflare.com/client/v4/accounts/e37c50643ab4e3f54e9fb34bafcbe551/r2/buckets/everqube-accessguard-staging-reports | jq -e '.success == true and .result.name == "everqube-accessguard-staging-reports"' >/dev/null
