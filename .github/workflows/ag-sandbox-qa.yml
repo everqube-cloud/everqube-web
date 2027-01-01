@@ -91,6 +91,18 @@ jobs:
            await wait(1000)
            await hit(/^Add (a )?(new )?card$/i,700)
            await wait(600)
+           const testCard=c.mode==='order'?(c.currency==='INR'?'4100280000001007':'4012888888881881'):(c.currency==='INR'?'4718609108204366':'5104015555555558')
+           const field=async(name,v)=>input(f.locator('input[name="'+name+'"]'),v)
+           if(!await field('card.number',testCard)){await inspect();continue}
+           await field('card.expiry','1234')
+           await field('card.cvv','123')
+           await field('card.name','Alex Smith')
+           const saveBox=f.locator('input[name="save"]')
+           if(await saveBox.isChecked().catch(()=>false))await saveBox.uncheck()
+           await hit(/^Continue$|^Pay Now$|^Proceed to Pay$/i)
+           await wait(1800)
+           await hit(/^(pay without saving|skip saving|skip|maybe later|proceed without saving|continue without saving)$/i,900)
+           await wait(3200)
            await inspect()
            }catch(err){console.log('STOP',n,err.name)}
            finally{await context.close()}
