@@ -96,7 +96,7 @@ jobs:
            const key=await writer(bucket);
            const rpc=async (name,args)=>fetch(base+'/rest/v1/rpc/ag_stage_'+name,{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:JSON.stringify({secret:key,...args}),redirect:'error'});
            const ready=await rpc('ready',{});
-           if(!ready.ok||await ready.text()!=='true')return reply({error:'Staging storage awaiting verification'},503);
+           if(!ready.ok||await ready.json()!==true)return reply({error:'Staging storage awaiting verification'},503);
            const day=new Date().toISOString().slice(0,10);
            const lock=async k=>bucket.put('limits/'+day+'/'+k,'1',{onlyIf:{etagDoesNotMatch:'*'}});
            if(!await lock(smoke?'check-'+env.EXPIRES:'minute-'+Math.floor(Date.now()/60000)))return reply({error:'Wait one minute between scans.'},429);
@@ -233,7 +233,9 @@ jobs:
            const get=(p,headers)=>fetch(base+p,{redirect:'manual',headers:{apikey,Accept:'application/json',...headers},signal:AbortSignal.timeout(8000)});
            if(path==='/api/health'){
            const response=await get('/auth/v1/settings',{}),auth=response.ok&&(await response.json()).external?.email===true;
-           return reply({stage:'scanning',writerHash:await hash(await writer(env.REPORTS_BUCKET)),providerStatus:response.status,auth,bindings:!!(env.SCAN_QUEUE&&env.REPORTS_BUCKET&&env.MYBROWSER),scans:true,checkout:false},auth?200:503)
+           const ready=await fetch(base+'/rest/v1/rpc/ag_stage_ready',{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:JSON.stringify({secret:await writer(env.REPORTS_BUCKET)}),redirect:'error'});
+           const storage=ready.ok&&await ready.json()===true;
+           return reply({stage:'scanning',storage,providerStatus:response.status,auth,bindings:!!(env.SCAN_QUEUE&&env.REPORTS_BUCKET&&env.MYBROWSER),scans:storage,checkout:false},auth?200:503)
            }
            if(path==='/api/session'){
            const Authorization=req.headers.get('Authorization');
@@ -281,7 +283,11 @@ jobs:
         run: |
           set -eu
           url=https://everqube-accessguard-staging.everqubetech.workers.dev
-          curl -sS --retry 2 --retry-delay 3 --retry-all-errors "$url/api/health" | jq -e '.auth and .bindings and .checkout==false and .scans==true'
+          for n in {1..15}; do
+            if curl -fsS "$url/api/health" | jq -e '.auth and .bindings and .checkout==false and .scans and .storage'; then break; fi
+            sleep 3
+          done
+          curl -fsS "$url/api/health" | jq -e '.auth and .bindings and .checkout==false and .scans and .storage'
           test "$(curl -sS -o /dev/null -w '%{http_code}' "$url/api/session")" = 401
           test "$(curl -sS -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer invalid.invalid.invalid' "$url/api/session")" = 401
 
