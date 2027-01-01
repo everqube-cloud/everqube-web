@@ -25,7 +25,7 @@ jobs:
            if(!r.ok)throw Error([path,r.status,data.error,data.reason,data.status,data.detail].join(' '))
            return data
           }
-          const targets=[1,11]
+          const targets=[2,12]
           async function reconcile(){
            const id=process.env.RID,secret=process.env.RSECRET
            delete process.env.RID;delete process.env.RSECRET
@@ -70,12 +70,12 @@ jobs:
            await p.waitForFunction(()=>document.querySelector('pre').textContent.includes('rzp_test_'))
            await p.getByText('Test checkout').click()
            const wait=ms=>p.waitForTimeout(ms)
-           await wait(4000)
+           await wait(6200)
            const frames=()=>context.pages().flatMap(pg=>pg.frames()).filter(f=>/^https:\/\/([a-z0-9-]+\.)*razorpay.com\//.test(f.url()))
            const inspect=async()=>{for(const f of frames()){
            const body=(await f.locator('body').innerText({timeout:1000}).catch(()=>'')).replace(/\s+/g,' ').replace(/[0-9]{8,}/g,'***')
-           if(body)console.log('FORM',n,new URL(f.url()).hostname,body.slice(0,550))
-           const ins=await f.locator('input:visible').evaluateAll(xs=>xs.map(x=>[x.name,x.placeholder,x.type])).catch(()=>[])
+           if(body)console.log('FORM',n,new URL(f.url()).hostname,body.slice(-280))
+           const ins=await f.locator('input:visible').evaluateAll(xs=>xs.map(x=>[x.name,x.placeholder,x.type,x.id])).catch(()=>[])
            if(ins.length)console.log('INPUTS',JSON.stringify(ins))
            }}
            const f=frames().find(x=>new URL(x.url()).hostname==='api.razorpay.com'&&x.url().includes('checkout'))||frames().find(x=>new URL(x.url()).hostname==='api.razorpay.com')
@@ -93,7 +93,7 @@ jobs:
            await wait(600)
            const testCard=c.mode==='order'?(c.currency==='INR'?'4100280000001007':'4012888888881881'):(c.currency==='INR'?'4718609108204366':'5104015555555558')
            const field=async(name,v)=>input(f.locator('input[name="'+name+'"]'),v)
-           if(!await field('card.number',testCard)){await inspect();continue}
+           if(!await field('card.number',testCard)){await inspect();throw Error('Card form unavailable')}
            await field('card.expiry','1234')
            await field('card.cvv','123')
            await field('card.name','Alex Smith')
@@ -103,6 +103,25 @@ jobs:
            await wait(1800)
            await hit(/^(pay without saving|skip saving|skip|maybe later|proceed without saving|continue without saving)$/i,900)
            await wait(3200)
+           let entered=false
+           for(let k=0;k<18;k++){
+            let acted=false
+            for(const frame of frames()){
+             const otp=frame.locator('input[name="otp"]:visible,input[autocomplete="one-time-code"]:visible,input[placeholder*="OTP" i]:visible,input[id="otp"]:visible')
+             const txt=await frame.locator('body').innerText({timeout:600}).catch(()=>'')
+             if(!entered&&await otp.count()&&/otp/i.test(txt)&&!/saved cards|login to/i.test(txt)){
+              await otp.first().fill('123456',{timeout:1200});entered=true
+              const submit=frame.getByText(/^(Submit|Verify|Pay Now|Verify and Pay)$/i).filter({visible:true}).first()
+              if(await submit.isVisible())await submit.click({timeout:1500}).catch(()=>{})
+              acted=true;break
+             }
+             const btn=frame.getByText(/^Success$/).filter({visible:true}).first()
+             if(await btn.isVisible()&&/failure/i.test(txt)){await btn.click({timeout:1500});acted=true;break}
+            }
+            if(acted)await wait(2500)
+            if(await p.locator('pre').innerText().then(v=>v.includes('"receipt": true')))break
+            await wait(900)
+           }
            await inspect()
            }catch(err){console.log('STOP',n,err.name)}
            finally{await context.close()}
