@@ -1,0 +1,66 @@
+name: AccessGuard Razorpay sandbox regression
+on:
+  push:
+    branches: [accessguard-staging]
+    paths: ['.github/workflows/ag-sandbox-qa.yml']
+permissions: {}
+concurrency: ag-billing-sandbox
+jobs:
+  qa:
+    if: github.repository == 'everqube-cloud/everqube-web' && github.ref == 'refs/heads/accessguard-staging'
+    runs-on: ubuntu-latest
+    environment: accessguard-staging
+    timeout-minutes: 12
+    steps:
+      - name: Prepare test client
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          cat >qa.cjs <<'AGFILE'
+          const {chromium}=require('playwright-core'),{createHmac}=require('crypto'),assert=require('node:assert/strict')
+          const base='https://everqube-ag-billing-test.everqubetech.workers.dev'
+          const now=String(Date.now()),proof=createHmac('sha256',process.env.HOOK).update('ag-sandbox-only:'+now).digest('hex')
+          delete process.env.HOOK
+          async function api(path,post=true){
+           const r=await fetch(base+'/qa/'+path,{method:post?'POST':'GET',redirect:'error',headers:{'x-qa-time':now,'x-qa-proof':proof,'content-type':'application/json'},body:post?'{}':undefined})
+           const data=await r.json()
+           if(!r.ok)throw Error([path,r.status,data.error,data.reason,data.status,data.detail].join(' '))
+           return data
+          }
+          async function main(){
+           assert.equal((await api('check',false)).verified,true)
+           let cases=[]
+           for(let i=1;i<=20;i++){
+           try{const c=await api(i+'/create')
+           assert(c.key.startsWith('rzp_test_'));assert.equal(c.n,i);cases.push(c)
+           console.log('CASE',i,c.id,c.status,c.currency,c.tier,c.period)
+           }catch(err){console.log('ERROR',err.message);if(!cases.length)throw err}
+           }
+           const browser=await chromium.launch({channel:'chrome',headless:true})
+           try{
+           for(const c of cases.filter(c=>[1,11].includes(c.n))){
+           const p=await browser.newPage()
+           p.setDefaultTimeout(8000)
+           await p.goto(base)
+           await p.getByLabel('QA session').fill(now+'.'+proof)
+           await p.getByText('Connect',{exact:true}).click()
+           await p.getByLabel('Case').fill(String(c.n))
+           await p.getByText('Status',{exact:true}).click()
+           await p.waitForFunction(()=>document.querySelector('pre').textContent.includes('rzp_test_'))
+           await p.getByText('Test checkout').click()
+           await p.waitForTimeout(6000)
+           for(const f of p.frames().slice(1))if(f.url().includes('razorpay.com')){
+           console.log('FORM',c.n,new URL(f.url()).hostname,(await f.locator('body').innerText({timeout:1200}).catch(()=>'')).replace(/\s+/g,' ').slice(0,440))
+           console.log('INPUTS',await f.locator('input:visible').evaluateAll(xs=>xs.map(x=>[x.name,x.placeholder])))
+           }
+           await p.close()
+           }
+           }finally{await browser.close()}
+           assert.equal(cases.length,20)
+          }
+          main().catch(e=>{console.error(e.message.slice(0,260));process.exitCode=1})
+
+          AGFILE
+      - name: Run isolated test cases
+        env:
+          HOOK: ${{ secrets.AG_RAZORPAY_TEST_WEBHOOK }}
+        run: node qa.cjs
