@@ -1,0 +1,893 @@
+name: AccessGuard isolated test billing
+on:
+  push:
+    branches: [accessguard-staging]
+    paths: ['.github/workflows/ag-billing-test.yml']
+permissions: {}
+concurrency: ag-billing-sandbox
+jobs:
+  test:
+    if: github.repository == 'everqube-cloud/everqube-web' && github.ref == 'refs/heads/accessguard-staging'
+    runs-on: ubuntu-latest
+    environment: accessguard-staging
+    timeout-minutes: 6
+    steps:
+      - name: Build V3 sandbox billing handlers
+        run: |
+          set -eu
+          npm install --no-audit --no-fund --ignore-scripts esbuild@0.25.12 hono@4.13.28 zod@4.6.7 ipaddr.js@2.5.0 libphonenumber-js@1.13.19 @supabase/supabase-js@2.121.0
+          cat >main.ts <<'AGFILE'
+          import {Hono} from 'hono'
+          import {billing,razor} from './billing'
+          import {db,plansComplete,q,one} from './core'
+          import {verify,mac} from './shared'
+          import html from './page.txt'
+          const app=new Hono()
+          const customer={full_name:'AccessGuard Sandbox',email:'qa@everqube.invalid',phone_e164:'+12025550123',billing_country:'US'}
+          app.onError((err,c)=>c.json({error:'Sandbox request failed',reason:/^Razorpay \d+$/.test(err.message)?err.message:err.name},err.status||503))
+          app.use('*',async(c,next)=>{
+           const e=c.env
+           if(!e.RAZORPAY_KEY_ID?.startsWith('rzp_test_')||!e.RAZORPAY_KEY_SECRET||!e.RAZORPAY_WEBHOOK_SECRET)return c.json({error:'Test configuration required'},503)
+           if(c.req.method==='POST'&&Number(c.req.header('content-length')||999999)>128000)return c.json({},413)
+           if(c.req.path==='/'||c.req.path==='/api/health')return next()
+           if(c.req.path!=='/api/webhooks/razorpay'){
+           const timestamp=c.req.header('x-qa-time')||''
+           if(!/^\d{13}$/.test(timestamp)||Math.abs(Date.now()-Number(timestamp))>3600000||!await verify(e.RAZORPAY_WEBHOOK_SECRET,'ag-sandbox-only:'+timestamp,c.req.header('x-qa-proof')||''))return c.json({error:'QA session required'},401)
+           }
+           const obj=await e.STORE.get('internal/staging-writer-v1')
+           if(!obj)return c.json({error:'Storage unavailable'},503)
+           e.WRITER=await obj.text()
+           await next()
+          })
+          app.get('/',c=>c.html(html))
+          app.get('/api/health',c=>c.json({mode:'test',live:false,build:c.env.BUILD}))
+          app.get('/qa/check',async c=>{
+           const d=db(c.env),rows=await q(d.from('agt_razorpay_plans').select('*'))
+           if(rows.length!==8||!plansComplete(rows))return c.json({rows:rows.length},503)
+           for(const row of rows){
+           const p=await razor(c.env,'plans/'+row.id)
+           if(p.id!==row.id||p.item.amount!==row.amount||p.item.currency!==row.currency||p.period!==(row.period==='annual'?'yearly':'monthly')||p.interval!==1)return c.json({error:'Remote price or cycle mismatch'},409)
+           }
+           return c.json({plans:8,verified:true})
+          })
+          app.post('/api/webhooks/razorpay',c=>billing.fetch(new Request(new URL('/webhooks/razorpay',c.req.url),c.req.raw),c.env))
+          app.post('/qa/:num/:act',async c=>{
+           const n=Number(c.req.param('num')),act=c.req.param('act'),e=c.env,d=db(e)
+           if(!Number.isInteger(n)||n<1||n>20)return c.json({},400)
+           const order=n<=10,mode=order?'order':'subscription',table=order?'agt_orders':'agt_subscriptions'
+           const user_id='cabda011-7777-4333-8888-'+String(n).padStart(12,'0')
+           const site='faed9011-7777-4333-8888-'+String(n).padStart(12,'0')
+           const currency=n<=10?(n<=5?'INR':'USD'):(n%2?'INR':'USD')
+           const tier=n<=10?'fix':(n>=15&&n<=18?'agency':'monitor'),period=n<=10?'once':([13,14,17,18].includes(n)?'annual':'monthly')
+           const user={id:user_id,email:customer.email}
+           const data={site,currency,customer,...(order?{}:{tier,period})}
+           const call=async(path,payload)=>billing.request('/billing/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)},{...e,QA_USER:user})
+           let row=await one(d,table,{user_id})
+           if(act==='create'&&!row){
+           await q(d.from('agt_profiles').upsert(user,{onConflict:'id',ignoreDuplicates:true}))
+           await q(d.from('agt_sites').upsert({id:site,user_id,root_url:'https://everqube.com/',hostname:'everqube.com'},{onConflict:'id',ignoreDuplicates:true}))
+           const lock=await e.STORE.put('qa-billing/lock/'+n,'reserved',{onlyIf:{etagDoesNotMatch:'*'}})
+           if(!lock)return c.json({error:'Check previous request before retry'},409)
+           const res=await call('create-'+mode,data)
+           if(!res.ok){if([400,403,429].includes(res.status))await e.STORE.delete('qa-billing/lock/'+n);return c.json({error:'Create failed',status:res.status,detail:(await res.json().catch(()=>({}))).error},503)}
+           row=await one(d,table,{user_id})
+           }
+           if(!row)return c.json({state:'empty'},404)
+           if(act==='verify'){
+           const payload=await c.req.json()
+           if(payload['razorpay_'+mode+'_id']!==row.id)return c.json({},403)
+           const v=await call('verify-'+mode,payload)
+           if(!v.ok)return c.json({error:'Verification pending'},409)
+           }
+           if(act==='cancel'&&!order&&['active','authenticated'].includes(row.status)&&!row.cancelling)return call('cancel',{id:row.id})
+           if(act==='refund'&&order&&row.status==='paid'){
+           const p=await razor(e,'payments/'+row.payment_id)
+           if(p.order_id!==row.id||p.amount!==row.amount||p.amount_refunded||p.status!=='captured')return c.json({},409)
+           const result=await razor(e,'payments/'+row.payment_id+'/refund',{amount:p.amount})
+           return c.json({refund:result.status})
+           }
+           const invoice=await one(d,'agt_invoices',{reference:row.id})
+           const current=await one(d,table,{user_id}),s=await one(d,'agt_sites',{id:site})
+           return c.json({n,key:e.RAZORPAY_KEY_ID,mode,id:row.id,currency,tier,period,amount:row.amount,status:current.status,receipt:!!invoice?.receipt_sent_at,unlocked:order?s.fix_pack_unlocked:s.monitoring_enabled})
+          })
+          export default {async fetch(req,env){
+           const scope={...env,SUPABASE_URL:'https://vmmgrxnnjcczbeywdwrl.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'sb_publishable_OQfRFXN49CXMQGqenOJGIg_1vgu-RUJ',ORIGIN:new URL(req.url).origin,LEGAL_ENTITY_NAME:'Everqube TEST ONLY',REGISTERED_ADDRESS_INDIA:'Sandbox receipt • no charge',SCAN_QUEUE:{send:async id=>env.STORE.put('qa-billing/dispatch/'+id,'TEST ONLY')}}
+           const response=await app.fetch(req,scope)
+           const r=new Response(response.body,response)
+           r.headers.set('Cache-Control','private, no-store');r.headers.set('X-Robots-Tag','noindex, nofollow');r.headers.set('Referrer-Policy','no-referrer');r.headers.set('X-Frame-Options','DENY');return r
+          }}
+          AGFILE
+          cat >billing.ts <<'AGFILE'
+          import { Hono } from "hono";
+          import { z } from "zod";
+          import {
+            customer,
+            prices,
+            currencies,
+            orderMessage,
+            subMessage,
+            verify,
+          } from "./shared";
+          import {
+            send,
+            plansComplete,
+            checkoutReady,
+            db,
+            check,
+            one,
+            q,
+            iso,
+            now,
+            plan,
+            type Env,
+            type DB,
+          } from "./core";
+          import { identity, owned, throttle } from "./identity";
+          export const billing = new Hono<{ Bindings: Env }>();
+          const ident = z.string().regex(/^[a-z]+_[a-zA-Z0-9]+$/);
+          export async function razor(e: Env, path: string, data?: unknown) {
+            check(e.RAZORPAY_KEY_ID.startsWith("rzp_test_"));
+            const r = await fetch("https://api.razorpay.com/v1/" + path, {
+              headers: {
+                Authorization:
+                  "Basic " + btoa(e.RAZORPAY_KEY_ID + ":" + e.RAZORPAY_KEY_SECRET),
+                "Content-Type": "application/json",
+              },
+              method: data ? "POST" : "GET",
+              body: data ? JSON.stringify(data) : undefined,
+              signal: AbortSignal.timeout(12000),
+            });
+            if (!r.ok) throw Error("Razorpay " + r.status);
+            return (await r.json()) as any;
+          }
+          async function dispatch(e: Env, id: string | null) {
+            if (id) await e.SCAN_QUEUE.send(id);
+          }
+          export async function sendReceipt(e: Env, d: DB, pid: string) {
+            try {
+              const inv = await one(d, "agt_invoices", { payment_id: pid });
+              if (!inv || inv.receipt_sent_at || inv.revoked || !inv.customer?.email)
+                return;
+              const amount = new Intl.NumberFormat("en-US", {
+                style: "currency",
+                currency: inv.currency,
+              }).format(inv.amount / 100);
+              await send(
+                e,
+                "receipt-" + pid,
+                inv.customer.email,
+                "AccessGuard receipt " + inv.number,
+                [
+                  e.LEGAL_ENTITY_NAME,
+                  e.REGISTERED_ADDRESS_INDIA,
+                  "Payment received: " + amount,
+                  "Invoice " + inv.number,
+                  "Download your invoice at " + e.ORIGIN + "/dashboard/billing",
+                ].join("\n"),
+              );
+              await q(
+                d
+                  .from("agt_invoices")
+                  .update({ receipt_sent_at: now() })
+                  .eq("payment_id", pid),
+              );
+            } catch {
+              console.error("Receipt pending retry");
+            }
+          }
+          async function settle(e: Env, d: DB, o: any, p: any) {
+            check(
+              p.order_id === o.id &&
+                p.status === "captured" &&
+                p.captured === true &&
+                p.amount === o.amount &&
+                p.currency === o.currency &&
+                !p.amount_refunded,
+              "Payment awaiting confirmation",
+              409,
+            );
+            check(!(await one(d, "agt_reversals", { payment_id: p.id })));
+            await dispatch(e, await q(d.rpc("agt_settle", { oid: o.id, pid: p.id })));
+            check((await one(d, "agt_orders", { id: o.id })).payment_id === p.id);
+            await sendReceipt(e, d, p.id);
+          }
+          export async function sync(e: Env, d: DB, sub: any, payment?: any) {
+            const live = await razor(e, "subscriptions/" + sub.id);
+            check(live.id === sub.id && live.plan_id === sub.plan_id);
+            if (payment) {
+              const item = await one(d, "agt_razorpay_plans", { id: sub.plan_id });
+              check(payment.currency === item.currency);
+              if (payment.invoice_id) {
+                const inv = await razor(e, "invoices/" + ident.parse(payment.invoice_id));
+                check(inv.subscription_id === sub.id);
+                if (
+                  payment.status === "captured" &&
+                  payment.captured === true &&
+                  !payment.amount_refunded &&
+                  payment.amount === item.amount
+                ) {
+                  if (await one(d, "agt_reversals", { payment_id: payment.id }))
+                    return revoke(d, payment.id, sub.id);
+                  await q(
+                    d.from("agt_invoices").upsert(
+                      {
+                        payment_id: payment.id,
+                        user_id: sub.user_id,
+                        reference: sub.id,
+                        amount: payment.amount,
+                        currency: payment.currency,
+                        customer: await one(d, "agt_profiles", { id: sub.user_id }),
+                      },
+                      { onConflict: "payment_id", ignoreDuplicates: true },
+                    ),
+                  );
+                  await sendReceipt(e, d, payment.id);
+                }
+              }
+            }
+            const end = iso(
+              live.status === "authenticated"
+                ? live.start_at
+                : live.current_end || live.ended_at,
+            );
+            await dispatch(
+              e,
+              await q(
+                d.rpc("agt_enable_plan", { sid: sub.id, st: live.status, until_at: end }),
+              ),
+            );
+            return live.status;
+          }
+          async function revoke(d: DB, pid: string, sid?: string) {
+            await q(d.from("agt_reversals").upsert({ payment_id: pid }));
+            const inv = await one(d, "agt_invoices", { payment_id: pid });
+            if (inv)
+              await q(
+                d.from("agt_invoices").update({ revoked: true }).eq("payment_id", pid),
+              );
+            const order = await one(d, "agt_orders", { payment_id: pid });
+            if (order) {
+              await q(
+                d.from("agt_orders").update({ status: "revoked" }).eq("id", order.id),
+              );
+              if (
+                !(await q(
+                  d
+                    .from("agt_orders")
+                    .select("id")
+                    .eq("site_id", order.site_id)
+                    .eq("status", "paid")
+                    .limit(1)
+                    .maybeSingle(),
+                ))
+              )
+                await q(
+                  d
+                    .from("agt_sites")
+                    .update({ fix_pack_unlocked: false, fix_pack_rescans_remaining: 0 })
+                    .eq("id", order.site_id),
+                );
+            } else if (sid || inv?.reference.startsWith("sub_"))
+              await q(
+                d.rpc("agt_enable_plan", {
+                  sid: sid || inv.reference,
+                  st: "revoked",
+                  until_at: null,
+                }),
+              );
+          }
+          for (const mode of ["order", "subscription"]) {
+            const order = mode === "order";
+            billing.post("/billing/create-" + mode, async (c) => {
+              if (!checkoutReady(c.env))
+                return c.json({ error: "Checkout unavailable" }, 503);
+              const e = c.env,
+                d = db(e),
+                user = await identity(c);
+              await throttle(c, "checkout", 25);
+              if (
+                !plansComplete(
+                  await q(
+                    d.from("agt_razorpay_plans").select("id,tier,period,currency,amount"),
+                  ),
+                )
+              )
+                return c.json({ error: "Checkout is awaiting plan verification." }, 503);
+              const b = z
+                .object({
+                  site: z.uuid(),
+                  customer,
+                  currency: currencies,
+                  tier: z.enum(["monitor", "agency"]).optional(),
+                  period: z.enum(["monthly", "annual"]).optional(),
+                  trial: z.boolean().default(false),
+                })
+                .parse(await c.req.json());
+              const site = await owned(d, user.id, b.site);
+              check(
+                b.customer.email.toLowerCase() === user.email?.toLowerCase(),
+                "Use your verified account email",
+                400,
+              );
+              check((await plan(d, user.id)) !== "readonly");
+              await q(
+                d
+                  .from("agt_profiles")
+                  .update({ ...b.customer, preferred_currency: b.currency })
+                  .eq("id", user.id),
+              );
+              const common = { site_id: site.id, user_id: user.id },
+                currency = b.currency;
+              if (order) {
+                const amount = prices.fix.once[currency];
+                const item = await razor(e, "orders", {
+                  amount,
+                  currency,
+                  receipt: crypto.randomUUID(),
+                  notes: { product: "AccessGuard", site: site.id },
+                });
+                await q(
+                  d
+                    .from("agt_orders")
+                    .insert({ ...common, id: item.id, currency, amount }),
+                );
+                return c.json({ order_id: item.id, currency, amount });
+              }
+              const { tier, period, trial } = b;
+              check(
+                tier && period && (await plan(d, user.id)) === "free",
+                "Check existing plan",
+                409,
+              );
+              if (trial)
+                check(
+                  tier === "monitor" &&
+                    site.fix_pack_unlocked &&
+                    !(await q(
+                      d
+                        .from("agt_subscriptions")
+                        .select()
+                        .eq("user_id", user.id)
+                        .eq("trial", true)
+                        .limit(1)
+                        .maybeSingle(),
+                    )),
+                  "Trial unavailable",
+                  409,
+                );
+              const item = await one(d, "agt_razorpay_plans", { tier, period, currency });
+              check(
+                item && item.amount === prices[tier][period][currency],
+                "Plan unavailable",
+                409,
+              );
+              const live = await razor(e, "subscriptions", {
+                plan_id: item.id,
+                total_count: period === "annual" ? 10 : 120,
+                customer_notify: 0,
+                quantity: 1,
+                ...(trial
+                  ? { start_at: Math.floor(Date.now() / 1000) + 14 * 86400 }
+                  : {}),
+                notes: { product: "AccessGuard", site: site.id },
+              });
+              await q(
+                d
+                  .from("agt_subscriptions")
+                  .insert({ ...common, id: live.id, plan_id: item.id, tier, trial }),
+              );
+              return c.json({ subscription_id: live.id });
+            });
+            billing.post("/billing/verify-" + mode, async (c) => {
+              const e = c.env,
+                d = db(e),
+                user = await identity(c);
+              const b = z
+                .object({
+                  razorpay_order_id: ident.optional(),
+                  razorpay_subscription_id: ident.optional(),
+                  razorpay_payment_id: ident,
+                  razorpay_signature: z.string(),
+                })
+                .parse(await c.req.json());
+              const id = order ? b.razorpay_order_id : b.razorpay_subscription_id;
+              check(id);
+              const row = await one(d, order ? "agt_orders" : "agt_subscriptions", {
+                id,
+                user_id: user.id,
+              });
+              const pid = b.razorpay_payment_id;
+              check(
+                row &&
+                  (await verify(
+                    e.RAZORPAY_KEY_SECRET,
+                    (order ? orderMessage : subMessage)(row.id, pid),
+                    b.razorpay_signature,
+                  )),
+              );
+              const p = await razor(e, "payments/" + pid);
+              check(p.id === pid);
+              if (order) await settle(e, d, row, p);
+              else await sync(e, d, row, p);
+              return c.json({ scan: (await one(d, "agt_scans", { source: id }))?.id });
+            });
+          }
+          billing.post("/billing/cancel", async (c) => {
+            const user = await identity(c),
+              d = db(c.env);
+            const sub = await one(d, "agt_subscriptions", {
+              id: ident.parse((await c.req.json()).id),
+              user_id: user.id,
+            });
+            check(sub && !sub.cancelling);
+            await razor(c.env, "subscriptions/" + sub.id + "/cancel", {
+              cancel_at_cycle_end: 1,
+            });
+            await q(
+              d.from("agt_subscriptions").update({ cancelling: true }).eq("id", sub.id),
+            );
+            return c.json({ ok: true });
+          });
+          billing.post("/webhooks/razorpay", async (c) => {
+            if (!c.env.RAZORPAY_WEBHOOK_SECRET?.trim())
+              return c.json({ error: "Webhook unavailable" }, 503);
+            const e = c.env,
+              d = db(e),
+              raw = await c.req.text(),
+              event_id = c.req.header("x-razorpay-event-id");
+            check(
+              event_id &&
+                event_id.length < 180 &&
+                (await verify(
+                  e.RAZORPAY_WEBHOOK_SECRET,
+                  raw,
+                  c.req.header("x-razorpay-signature") || "",
+                )),
+            );
+            if (await one(d, "agt_webhook_events", { event_id }))
+              return c.json({ duplicate: true });
+            const { event, payload: b } = JSON.parse(raw);
+            const pid = b.payment?.entity?.id,
+              oid = b.order?.entity?.id || b.payment?.entity?.order_id,
+              sid = b.subscription?.entity?.id;
+            if ((event==="refund.processed"||event==="payment.dispute.created") && !(await one(d,"agt_invoices",{payment_id:(b.refund||b.dispute)?.entity?.payment_id})))return c.json({ignored:true});
+            if (event === "refund.processed" || event === "payment.dispute.created") {
+              const ref = ident.parse((b.refund || b.dispute)?.entity?.payment_id);
+              const p = await razor(e, "payments/" + ref);
+              let target;
+              if (p.invoice_id)
+                target = (await razor(e, "invoices/" + ident.parse(p.invoice_id)))
+                  .subscription_id;
+              if (target && !(await one(d, "agt_subscriptions", { id: target })))
+                target = undefined;
+              if (
+                target ||
+                (p.order_id && (await one(d, "agt_orders", { id: p.order_id }))) ||
+                (await one(d, "agt_invoices", { payment_id: ref }))
+              )
+                await revoke(d, ref, target);
+            } else if (
+              sid &&
+              [
+                "authenticated",
+                "activated",
+                "charged",
+                "pending",
+                "halted",
+                "cancelled",
+                "completed",
+                "expired",
+              ].some((v) => event === "subscription." + v)
+            ) {
+              const sub = await one(d, "agt_subscriptions", { id: sid });
+              if (sub)
+                await sync(
+                  e,
+                  d,
+                  sub,
+                  pid ? await razor(e, "payments/" + ident.parse(pid)) : null,
+                );
+            } else if (oid && ["order.paid", "payment.captured"].includes(event)) {
+              const o = await one(d, "agt_orders", { id: oid });
+              if (o) {
+                const p = pid
+                  ? await razor(e, "payments/" + ident.parse(pid))
+                  : (await razor(e, "orders/" + o.id + "/payments")).items.find(
+                      (v: any) => v.captured,
+                    );
+                if (p && !p.amount_refunded) await settle(e, d, o, p);
+                else if (!p) throw Error("Awaiting capture");
+              }
+            }
+            await q(
+              d
+                .from("agt_webhook_events")
+                .upsert(
+                  { event_id, event_type: event },
+                  { onConflict: "event_id", ignoreDuplicates: true },
+                ),
+            );
+            return c.json({ ok: true });
+          });
+          AGFILE
+          cat >core.ts <<'AGFILE'
+          import { prices } from "./shared";
+          import { createClient, SupabaseClient } from "@supabase/supabase-js";
+          import { HTTPException } from "hono/http-exception";
+          export type Env = Record<
+            | "LEGAL_ENTITY_NAME"
+            | "REGISTERED_ADDRESS_INDIA"
+            | "SCANS_ENABLED"
+            | "CHECKOUT_ENABLED"
+            | "ORIGIN"
+            | "SUPABASE_URL"
+            | "SUPABASE_ANON_KEY"
+            | "SUPABASE_SERVICE_ROLE_KEY"
+            | "RAZORPAY_KEY_SECRET"
+            | "RAZORPAY_KEY_ID"
+            | "RAZORPAY_WEBHOOK_SECRET"
+            | "IP_SECRET"
+            | "RESEND_API_KEY"
+            | "AI_API_KEY"
+            | "AI_MODEL"
+            | "AI_PROVIDER"
+            | "ANTHROPIC_API_KEY"
+            | "GEMINI_API_KEY",
+            string
+          > & {
+            SCAN_QUEUE: Queue<string>;
+            ASSETS: Fetcher;
+            REPORTS_BUCKET: R2Bucket;
+            MYBROWSER: Fetcher;
+          };
+          export const db = (e: Env) =>
+            createClient(e.SUPABASE_URL, e.SUPABASE_SERVICE_ROLE_KEY, {
+              global:{headers:{"x-ag-writer":e.WRITER}},auth: { persistSession: false, autoRefreshToken: false },
+            });
+          export type DB = SupabaseClient;
+          export function check(
+            b: unknown,
+            msg = "Access denied",
+            status: 400 | 403 | 404 | 409 | 429 = 403,
+          ): asserts b {
+            if (!b) throw new HTTPException(status, { message: msg });
+          }
+          export async function q(p: PromiseLike<{ data: any; error: any }>) {
+            const { data, error } = await p;
+            if (error) throw Error(error.code || "DB");
+            return data;
+          }
+          export async function one(d: DB, t: string, m: Record<string, unknown>) {
+            return q(d.from(t).select().match(m).maybeSingle());
+          }
+          export async function all(
+            d: DB,
+            t: string,
+            m: Record<string, unknown>,
+            col = "id",
+            fields = "*",
+          ) {
+            const rows: any[] = [];
+            for (;;) {
+              const page = await q(
+                d
+                  .from(t)
+                  .select(fields)
+                  .match(m)
+                  .order(col)
+                  .range(rows.length, rows.length + 499),
+              );
+              rows.push(...page);
+              if (page.length < 500) return rows;
+            }
+          }
+          export const now = () => new Date().toISOString();
+          export const iso = (v: number) => (v ? new Date(v * 1000).toISOString() : null);
+          export const esc = (s: unknown) =>
+            String(s ?? "")
+              .replaceAll("&", "&amp;")
+              .replaceAll("<", "&lt;")
+              .replaceAll(">", "&gt;")
+              .replaceAll('"', "&quot;");
+          export async function plan(d: DB, user_id: string) {
+            if (!user_id) return "free";
+            const sub = await q(
+              d
+                .from("agt_subscriptions")
+                .select()
+                .eq("user_id", user_id)
+                .in("status", ["active", "authenticated", "halted", "pending"])
+                .maybeSingle(),
+            );
+            if (!sub) return "free";
+            if (["pending", "halted"].includes(sub.status))
+              return sub.grace_until > now() ? "readonly" : "free";
+            return sub.ends_at > now() && (sub.status === "active" || sub.trial)
+              ? sub.tier
+              : "free";
+          }
+          export async function send(
+            e: Env,
+            key: string,
+            to: string,
+            subject: string,
+            text: string,
+            alerts = false,
+          ) {
+            await e.STORE.put("qa-billing/receipt/"+key,JSON.stringify({subject,text,test:true}))
+          }
+          export function checkoutReady(e:Env){return !!(e.QA_USER && e.WRITER && e.RAZORPAY_KEY_ID?.startsWith("rzp_test_") && e.RAZORPAY_KEY_SECRET && e.RAZORPAY_WEBHOOK_SECRET)}
+          export function plansComplete(
+            rows: {
+              id: string;
+              tier: string;
+              period: string;
+              currency: string;
+              amount: number;
+            }[],
+          ) {
+            return (["monitor", "agency"] as const).every((tier) =>
+              (["monthly", "annual"] as const).every((period) =>
+                (["USD", "INR"] as const).every((currency) =>
+                  rows.some(
+                    (r) =>
+                      /^plan_[A-Za-z0-9]+$/.test(r.id) &&
+                      r.tier === tier &&
+                      r.period === period &&
+                      r.currency === currency &&
+                      r.amount === prices[tier][period][currency],
+                  ),
+                ),
+              ),
+            );
+          }
+          AGFILE
+          cat >identity.ts <<'AGFILE'
+          import type { Context } from "hono";
+          import { db, q, check, one, type Env, type DB } from "./core";
+          import { mac } from "./shared";
+          type C = Context<{ Bindings: Env }>;
+          export async function identity(c: C) {
+            check(c.env.QA_USER)
+            return c.env.QA_USER
+          }
+          export async function owned(d: DB, user_id: string, id: string) {
+            const site = await one(d, "agt_sites", { id, user_id });
+            check(site);
+            return site;
+          }
+          export async function throttle(c: C, prefix: string, max: number) {
+            const k = await mac(
+              c.env.RAZORPAY_KEY_SECRET,
+              [
+                prefix,
+                new Date().toISOString().slice(0, 10),
+                c.req.header("CF-Connecting-IP") || "local",
+              ].join("|"),
+            );
+            check(
+              (await q(db(c.env).rpc("agt_hit", { k }))) <= max,
+              "Daily limit reached",
+              429,
+            );
+          }
+          AGFILE
+          cat >shared.ts <<'AGFILE'
+          import { z } from "zod";
+          import ip from "ipaddr.js";
+          import { isValidPhoneNumber } from "libphonenumber-js/min";
+          export const disclaimer =
+            "Everqube AccessGuard tests publicly accessible pages against detectable automated WCAG 2.2 Level AA criteria. Automated scans do not replace a manual audit, do not constitute legal advice, and do not guarantee legal compliance.";
+          export const prices = {
+            fix: { once: { USD: 4900, INR: 399900 } },
+            monitor: {
+              monthly: { USD: 3900, INR: 299900 },
+              annual: { USD: 39000, INR: 2999000 },
+            },
+            agency: {
+              monthly: { USD: 9900, INR: 799900 },
+              annual: { USD: 99000, INR: 7999000 },
+            },
+          };
+          export const currencies = z.enum(["INR", "USD"]);
+          export const customer = z
+            .object({
+              full_name: z
+                .string()
+                .trim()
+                .min(2)
+                .refine(
+                  (n) =>
+                    /\p{L}/u.test(n) &&
+                    !/^(test|dummy|sample|fake|your name|test user)$/i.test(n),
+                )
+                .max(95)
+                .regex(/^[\p{L}\p{M} .'’-]+$/u),
+              email: z
+                .email()
+                .max(200)
+                .refine((s) => !/@example\.(com|net|org)$/i.test(s)),
+              phone_e164: z
+                .string()
+                .regex(/^\+[1-9]\d{7,14}$/)
+                .refine((n) => isValidPhoneNumber(n) && !/(\d)\1{7}$/.test(n)),
+              billing_country: z.string().regex(/^[A-Z]{2}$/),
+              company_name: z.string().trim().max(120).optional(),
+              tax_id: z
+                .string()
+                .regex(/^([A-Z0-9-]{6,25})?$/)
+                .optional(),
+            })
+            .strict();
+          export function publicUrl(raw: string) {
+            if (raw.length > 2048 || /[\\\x00-\x20]/.test(raw))
+              throw Error("Unsafe address");
+            const u = new URL(raw),
+              h = u.hostname;
+            if (
+              !/^https?:$/.test(u.protocol) ||
+              u.port ||
+              u.username ||
+              u.password ||
+              !/^([a-z0-9][a-z0-9-]*\.)+[a-z]{2,63}$/.test(h) ||
+              /(^|\.)(localhost|internal|local|test|invalid|home|arpa|onion)$/.test(h) ||
+              ip.isValid(h) ||
+              /\.(pdf|png|jpe?g|webp|svg|gif|ico|avif|mp\d|mov|wav|webm|zip|rar|tar|gz|exe|dmg|docx?|xlsx?|pptx?|bin|woff2?|ttf|apk|iso|7z|csv)(\/|$)/i.test(
+                decodeURIComponent(u.pathname),
+              )
+            )
+              throw Error("Unsafe address");
+            u.hash = "";
+            return u;
+          }
+          export function publicIP(s: string) {
+            try {
+              const a = ip.parse(s);
+              return (
+                a.range() === "unicast" &&
+                (a.kind() === "ipv4" || /^[23]/i.test(a.toNormalizedString()))
+              );
+            } catch {
+              return false;
+            }
+          }
+          export const risk = (rule: string, impact: string) =>
+            (({ critical: 16, serious: 10, moderate: 5, minor: 2 })[impact] ?? 3) +
+            (/image-alt|label|focus|keyboard|button-name/.test(rule)
+              ? 9
+              : /contrast/.test(rule)
+                ? 6
+                : /heading|aria/.test(rule)
+                  ? 4
+                  : 0);
+          export function score(rows: { risk: number }[]) {
+            return (
+              100 -
+              Math.round(100 * (1 - Math.exp(-rows.reduce((a, b) => a + b.risk, 0) / 65)))
+            );
+          }
+          const enc = new TextEncoder();
+          export const hex = (a: ArrayBuffer) =>
+            Array.from(new Uint8Array(a), (i) => i.toString(16).padStart(2, "0")).join(
+              "",
+            );
+          export const hash = async (s: string) =>
+            hex(await crypto.subtle.digest("SHA-256", enc.encode(s)));
+          export function fingerprint(rule: string, selector: string, html: string) {
+            const clean = (s: string) =>
+              s
+                .replace(/\s+/g, " ")
+                .replace(/\b[0-9a-f]{8}-[0-9a-f-]{27,}\b/gi, "@")
+                .trim();
+            return hash(
+              JSON.stringify([
+                rule,
+                clean(selector),
+                clean(html.replace(/\s(nonce|data-reactid)="[^"]*"/gi, "")),
+              ]),
+            );
+          }
+          export function diff(now: string[], previous: string[], history: string[]) {
+            const a = new Set(now),
+              b = new Set(previous),
+              h = new Set(history);
+            return [
+              ...Array.from(a, (f) => ({
+                fingerprint: f,
+                kind: b.has(f) ? "persistent" : h.has(f) ? "regressed" : "new",
+              })),
+              ...Array.from(b)
+                .filter((f) => !a.has(f))
+                .map((f) => ({ fingerprint: f, kind: "fixed" })),
+            ];
+          }
+          async function key(secret: string) {
+            if (!secret) throw Error("Missing signing key");
+            return crypto.subtle.importKey(
+              "raw",
+              enc.encode(secret),
+              { name: "HMAC", hash: "SHA-256" },
+              false,
+              ["sign", "verify"],
+            );
+          }
+          export async function mac(secret: string, s: string) {
+            return hex(
+              await crypto.subtle.sign("HMAC", await key(secret), enc.encode(s)),
+            );
+          }
+          export async function verify(secret: string, s: string, sig: string) {
+            if (!/^[\da-f]{64}$/i.test(sig)) return false;
+            return crypto.subtle.verify(
+              "HMAC",
+              await key(secret),
+              Uint8Array.from(sig.match(/../g)!, (c) => parseInt(c, 16)),
+              enc.encode(s),
+            );
+          }
+          export const orderMessage = (id: string, p: string) => id + "|" + p;
+          export const subMessage = (id: string, p: string) => p + "|" + id;
+          AGFILE
+          cat >page.txt <<'AGFILE'
+          <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>AccessGuard • Sandbox</title>
+          <style>body{margin:5% auto;max-width:750px;font:16px system-ui;color:#142442;padding:20px}button,input{font:inherit;padding:10px;margin:6px}button{background:#204dc0;color:white;border:none;border-radius:6px}pre{white-space:pre-wrap}</style>
+          <h1>AccessGuard • Razorpay Test Mode</h1><p>QA only. Test instruments only. No real money or emails.</p>
+          <label>QA session<input type=password id=proof autocomplete=off></label><button id=connect>Connect</button><br>
+          <label>Case <input type=number min=1 max=20 id=num value=1></label><button id=prepare>Prepare</button><button id=pay>Test checkout</button><button id=statusBtn>Status</button><pre id=msg></pre>
+          <script>
+          let token,rec
+          const el=id=>document.getElementById(id)
+          const show=v=>el('msg').textContent=JSON.stringify(v,null,2)
+          el('connect').onclick=()=>{token=el('proof').value.split('.');el('proof').value='';show('Session loaded')}
+          async function run(act,n=el('num').value,body={}){
+           const res=await fetch('/qa/'+n+'/'+act,{method:'POST',headers:{'Content-Type':'application/json','x-qa-time':token[0],'x-qa-proof':token[1]},body:JSON.stringify(body)})
+           let data=await res.json();show(data);if(!res.ok)throw Error(data.error);return data
+          }
+          el('prepare').onclick=async()=>{rec=await run('create')}
+          el('statusBtn').onclick=async()=>{rec=await run('status')}
+          el('pay').onclick=async()=>{
+           if(!rec||rec.n!=el('num').value||!rec.key.startsWith('rzp_test_'))return show('Prepare this test first')
+           const r=rec
+           if(!window.Razorpay)await new Promise((ok,no)=>{let s=document.createElement('script');s.onload=ok;s.onerror=no;s.src='https://checkout.razorpay.com/v1/checkout.js';document.head.append(s)})
+           new Razorpay({key:r.key,name:'AccessGuard TEST',description:r.tier+' '+r.period,[r.mode+'_id']:r.id,...(r.amount?{amount:r.amount,currency:r.currency}:{}),handler:p=>run('verify',r.n,p)}).open()
+          }
+          </script>
+          AGFILE
+
+          ./node_modules/.bin/esbuild main.ts --bundle --format=esm --platform=node --conditions=workerd --loader:.txt=text --outfile=qa.mjs
+          node --check qa.mjs
+      - name: Deploy only the test Worker
+        env:
+          CF: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          RID: ${{ secrets.AG_RAZORPAY_TEST_ID }}
+          RSECRET: ${{ secrets.AG_RAZORPAY_TEST_SECRET }}
+          HOOK: ${{ secrets.AG_RAZORPAY_TEST_WEBHOOK }}
+        run: |
+          set -euo pipefail
+          test "${RID:0:9}" = rzp_test_
+          test "${#RSECRET}" -gt 10
+          test "${#HOOK}" = 64
+          trap 'rm -f meta.json' EXIT
+          jq -n '{main_module:"qa.mjs",compatibility_date:"2026-06-01",compatibility_flags:["nodejs_compat"],bindings:[{type:"r2_bucket",name:"STORE",bucket_name:"everqube-accessguard-staging-reports"},{type:"secret_text",name:"RAZORPAY_KEY_ID",text:env.RID},{type:"secret_text",name:"RAZORPAY_KEY_SECRET",text:env.RSECRET},{type:"secret_text",name:"RAZORPAY_WEBHOOK_SECRET",text:env.HOOK},{type:"plain_text",name:"BUILD",text:env.GITHUB_SHA}]}' >meta.json
+          worker=https://api.cloudflare.com/client/v4/accounts/e37c50643ab4e3f54e9fb34bafcbe551/workers/scripts/everqube-ag-billing-test
+          call(){ curl -sS --max-time 40 -H "Authorization: Bearer $CF" "$@" >res.json; jq -e '.success == true' res.json >/dev/null || { jq '.errors[]?.code' res.json; exit 1; }; }
+          call -X PUT "$worker" -F 'metadata=@meta.json;type=application/json' -F 'qa.mjs=@qa.mjs;type=application/javascript+module'
+          call -X POST "$worker/subdomain" -H 'Content-Type: application/json' -d '{"enabled":true,"previews_enabled":false}'
+      - name: Validate test provider and isolated plan catalog
+        env:
+          HOOK: ${{ secrets.AG_RAZORPAY_TEST_WEBHOOK }}
+        run: |
+          set -euo pipefail
+          root=https://everqube-ag-billing-test.everqubetech.workers.dev
+          for i in {1..20}; do
+            if curl -fsS "$root/api/health" | jq -e '.mode=="test" and .build==env.GITHUB_SHA' ;then break;fi
+            sleep 4
+          done
+          curl -fsS "$root/api/health" | jq -e '.mode=="test" and .build==env.GITHUB_SHA'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -d '{}' "$root/api/webhooks/razorpay")" = 403
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -d '{}' "$root/qa/1/create")" = 401
+          ts=$(date +%s%3N)
+          proof=$(printf 'ag-sandbox-only:%s' "$ts" | openssl dgst -sha256 -hmac "$HOOK" -hex|awk '{print $NF}')
+          echo "::add-mask::$proof"
+          curl -sS -H "X-QA-Time: $ts" -H "X-QA-Proof: $proof" "$root/qa/check" | tee result.json
+          jq -e '.verified and .plans==8' result.json
