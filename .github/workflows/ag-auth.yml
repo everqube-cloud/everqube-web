@@ -66,7 +66,7 @@ jobs:
            if(['/','/auth/login','/dashboard'].includes(path))return reply(html,200,'text/html');
            if(path==='/auth.js')return reply('const base='+JSON.stringify(base)+',apikey='+JSON.stringify(apikey)+';('+client.toString()+')()',200,'text/javascript');
            try{
-           const get=(p,headers)=>fetch(base+p,{headers:{apikey,...headers},redirect:'error',signal:AbortSignal.timeout(5000)});
+           const get=(p,headers)=>fetch(base+p,{redirect:'error',headers:{apikey,Accept:'application/json',...headers}});
            if(path==='/api/health'){
            const response=await get('/auth/v1/settings',{}),auth=response.ok&&(await response.json()).external?.email===true;
            return reply({stage:'auth',auth,bindings:!!(env.SCAN_QUEUE&&env.REPORTS_BUCKET&&env.MYBROWSER),scans:false,checkout:false},auth?200:503)
@@ -84,14 +84,14 @@ jobs:
            return reply({authenticated:true,profileExists:rows.length===1})
            }
            return reply({error:'Unavailable in staging'},404)
-           }catch{return reply({error:'Connection unavailable'},503)}
+           }catch(err){return reply({error:'Connection unavailable',reason:err.name,timeout:err.message.includes('timeout'),dns:err.message.includes('DNS')},503)}
           }}
           WORKER
           node --check auth.mjs
           cat >metadata.json <<'META'
           {"main_module":"auth.mjs","compatibility_date":"2026-06-01","bindings":[{"type":"browser","name":"MYBROWSER"},{"type":"queue","name":"SCAN_QUEUE","queue_name":"ag-staging-scans"},{"type":"r2_bucket","name":"REPORTS_BUCKET","bucket_name":"everqube-accessguard-staging-reports"}]}
           META
-      - name: Install isolated Worker only if name is unused
+      - name: Update isolated auth Worker only
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         shell: bash
@@ -101,13 +101,12 @@ jobs:
           worker=$url/everqube-accessguard-staging
           call(){ curl -sS --max-time 30 -H "Authorization: Bearer $CF_TOKEN" "$@" >response.json; jq -e '.success == true' response.json >/dev/null || { jq '.errors[]?.code' response.json; exit 1; }; }
           call "$url"
-          jq -e '[.result[]|select(.id=="everqube-accessguard-staging")]|length==0' response.json >/dev/null
+          jq -e '[.result[]|select(.id=="everqube-accessguard-staging")]|length==1' response.json >/dev/null
           call -X PUT "$worker" -F 'metadata=@metadata.json;type=application/json' -F 'auth.mjs=@auth.mjs;type=application/javascript+module'
-          call -X POST "$worker/subdomain" -H 'Content-Type: application/json' --data '{"enabled":true,"previews_enabled":false}'
       - name: Verify auth provider and private resource bindings
         run: |
           set -eu
           url=https://everqube-accessguard-staging.everqubetech.workers.dev
-          curl -fsS --retry 5 --retry-delay 4 --retry-all-errors "$url/api/health" | jq -e '.auth and .bindings and .checkout==false and .scans==false'
+          curl -sS --retry 2 --retry-delay 3 --retry-all-errors "$url/api/health" | jq -e '.auth and .bindings and .checkout==false and .scans==false'
           test "$(curl -sS -o /dev/null -w '%{http_code}' "$url/api/session")" = 401
           test "$(curl -sS -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer invalid.invalid.invalid' "$url/api/session")" = 401
