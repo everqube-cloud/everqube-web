@@ -1,4 +1,4 @@
-name: AccessGuard isolated auth staging
+name: AccessGuard staging scans
 on:
   push:
     branches: [accessguard-staging]
@@ -10,18 +10,141 @@ jobs:
     if: github.repository == 'everqube-cloud/everqube-web' && github.ref == 'refs/heads/accessguard-staging'
     runs-on: ubuntu-latest
     environment: accessguard-staging
-    timeout-minutes: 4
+    timeout-minutes: 10
     steps:
-      - name: Prepare sign-in test Worker
+      - name: Build staged browser scanner
         shell: bash
         run: |
           cat >auth.mjs <<'WORKER'
+          import {launch} from '@cloudflare/playwright';
+          import axe from './axe.txt';
+          import ip from 'ipaddr.js';
+          const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
+          const hash=async str=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str)));
+          async function writer(bucket){
+           const name='internal/staging-writer-v1';
+           let obj=await bucket.get(name);
+           if(!obj){
+            await bucket.put(name,hex(crypto.getRandomValues(new Uint8Array(32))),{onlyIf:{etagDoesNotMatch:'*'}});
+            obj=await bucket.get(name);
+           }
+           return obj.text()
+          }
+          function guard(raw){
+           let u;try{u=new URL(raw)}catch{}
+           if(!u||u.protocol!=='https:'||u.username||u.password||u.port||u.search||u.hash||u.href.length>500||!/^([a-z0-9][a-z0-9-]*\.)+[a-z]{2,63}$/.test(u.hostname)||/\.(local|localhost|internal|home|lan|test|invalid|arpa|workers\.dev)$/.test(u.hostname))throw Error('url');
+           return u
+          }
+          async function publicHost(host){
+           const records=await Promise.all(['A','AAAA'].map(async type=>{
+           const res=await fetch('https://cloudflare-dns.com/dns-query?name='+encodeURIComponent(host)+'&type='+type,{headers:{accept:'application/dns-json'},signal:AbortSignal.timeout(5000)});
+           if(!res.ok)throw Error('dns');
+           const data=await res.json();if(data.Status!==0)throw Error('dns');
+           return (data.Answer||[]).filter(r=>[1,28].includes(r.type)).map(r=>r.data)
+           }));
+           if(!records.flat().length||records.flat().some(a=>ip.parse(a).range()!=='unicast'))throw Error('dns')
+          }
+          async function audit(env,u){
+           await publicHost(u.hostname);
+           const browser=await launch(env.MYBROWSER);
+           try{
+           const page=await browser.newPage({serviceWorkers:'block',acceptDownloads:false});
+           let nav=false;
+           await page.route('**/*',async route=>{
+           const req=route.request(),url=new URL(req.url());
+           if(url.origin!==u.origin||url.username||url.password||req.method()!=='GET')return route.abort();
+           if(req.resourceType()==='document'&&!nav&&url.href===u.href){nav=true;return route.continue()}
+           if(req.resourceType()==='stylesheet'&&!req.redirectedFrom())return route.continue();
+           return route.abort()
+           });
+           const res=await page.goto(u.href,{waitUntil:'domcontentloaded',timeout:15000});
+           if(!res||[401,403,429,503].includes(res.status())||res.headers()['cf-mitigated']==='challenge')throw Error('blocked');
+           if(!res.ok()||!res.headers()['content-type']?.includes('text/html')||page.url()!==u.href)throw Error('page');
+           await page.waitForLoadState('load',{timeout:5000});
+           if(/just a moment|access denied|attention required|verify you are human/i.test(await page.title()))throw Error('blocked');
+           if(!await page.locator('body *').count())throw Error('empty');
+           await page.evaluate(axe+'\n;void 0');
+           const data=await page.evaluate(async()=>{
+           const r=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']},resultTypes:['violations','passes','incomplete']});
+           return {passed:r.passes.length,review:r.incomplete.length,findings:r.violations.map(v=>({id:v.id,impact:v.impact,help:v.help,count:v.nodes.length,selector:v.nodes[0].target.join(' ').slice(0,200),fix:(v.nodes[0].failureSummary||'').slice(0,600)}))}
+           });
+           if(!data.passed&&!data.findings.length)throw Error('empty');
+           return {...data,score:Math.max(0,100-data.findings.reduce((n,f)=>n+({critical:15,serious:10,moderate:5,minor:2}[f.impact]||5),0))}
+           }finally{await browser.close().catch(()=>{})}
+          }
+          async function scanRoute(req,env,reply,path){
+           const bucket=env.REPORTS_BUCKET;
+           const smoke=req.headers.get('X-AG-Check')===env.CHECK&&!!env.CHECK&&Date.now()<Number(env.EXPIRES);
+           const authorization=req.headers.get('Authorization')||'';
+           let owner='ci';
+           if(!smoke){
+           if(!/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(authorization))return reply({error:'Sign in first.'},401);
+           const res=await fetch(base+'/auth/v1/user',{headers:{apikey,authorization},redirect:'error'});
+           const user=res.ok?await res.json():null;
+           if(!user?.email_confirmed_at||!user.id)return reply({error:'Sign in again.'},401);
+           owner=user.id
+           }
+           const root='staging/v1/'+owner+'/';
+           if(req.method==='GET'&&/^\/reports\/[a-f0-9-]{36}$/.test(path)){
+           const obj=await bucket.get(root+path.slice(9)+'.json');
+           return obj?reply(await obj.json()):reply({error:'Report unavailable'},404)
+           }
+           if(req.method!=='POST'||path!=='/api/scans/free')return reply({error:'Unavailable'},405);
+           if(!req.headers.get('content-type')?.startsWith('application/json')||Number(req.headers.get('content-length')||9999)>2048)return reply({error:'Expected a short JSON request.'},400);
+           let u;try{u=guard((await req.json()).url)}catch{return reply({error:'Use a public HTTPS page without credentials, query or fragment.'},400)}
+           if(smoke&&u.href!=='https://everqube.com/')return reply({error:'Test target restricted'},403);
+           const key=await writer(bucket);
+           const rpc=async (name,args)=>fetch(base+'/rest/v1/rpc/ag_stage_'+name,{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:JSON.stringify({secret:key,...args}),redirect:'error'});
+           const ready=await rpc('ready',{});
+           if(!ready.ok||await ready.text()!=='true')return reply({error:'Staging storage awaiting verification'},503);
+           const day=new Date().toISOString().slice(0,10);
+           const lock=async k=>bucket.put('limits/'+day+'/'+k,'1',{onlyIf:{etagDoesNotMatch:'*'}});
+           if(!await lock(smoke?'check-'+env.EXPIRES:'minute-'+Math.floor(Date.now()/60000)))return reply({error:'Wait one minute between scans.'},429);
+           let slot=false;for(let i=0;i<8&&!slot;i++)slot=!!await lock('slot-'+i);
+           if(!slot)return reply({error:'Daily staging limit reached.'},429);
+           let data;
+           try{data=await audit(env,u)}catch(e){
+           const reason=({dns:'Public DNS check failed.',blocked:'Site blocked the scan.',page:'Expected an accessible HTML page.',empty:'No testable content.'})[e.message];
+           console.log('Audit stopped',e.name,reason||'Browser error');
+           return reply({error:reason||'Browser could not finish. Check the final URL and avoid redirects.',...(smoke?{detail:String(e.message).slice(0,220)}:{})},422)
+           }
+           const report={id:crypto.randomUUID(),url:u.href,created:new Date().toISOString(),...data};
+           const object=root+report.id+'.json',body=JSON.stringify(report);
+           await bucket.put(object,body,{httpMetadata:{contentType:'application/json'}});
+           const saved=await bucket.get(object);
+           if(!saved||await saved.text()!==body)return reply({error:'R2 verification failed'},502);
+           const db=await rpc('save',{owner_id:smoke?null:owner,report});
+           if(!db.ok||await db.json()!==report.id)return reply({error:'Database verification failed',status:db.status},502);
+           return reply(report,201)
+          }
+          function showScanner(headers){
+           const form=document.querySelector('#scan'),output=document.querySelector('#output'),msg=document.querySelector('#msg');
+           form.hidden=false;
+           document.querySelector('#leave').onclick=async()=>{form.hidden=true;await fetch(base+'/auth/v1/logout?scope=local',{method:'POST',headers:{...headers,apikey}}).catch(()=>{});location.replace('/auth/login')};
+           function render(r){
+           output.replaceChildren();
+           const add=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;output.append(el);return el};
+           const title=add('h2','Accessibility Health Score · '+r.score+'/100');title.style.color=r.score>=90?'#12643e':r.score>=65?'#875300':'#af2034';
+           add('p',r.url+' · '+r.passed+' rules passed · '+r.review+' need review');
+           add('p','Starts at 100. Each failed rule costs 15 points for critical, 10 for serious, 5 for moderate or 2 for minor. Minimum 0.');
+           for(const f of r.findings){add('h3',f.help);add('p',f.impact+' · '+f.count+' affected');add('code',f.selector);add('p',f.fix)}
+           const a=add('a','Download JSON report');a.href='/reports/'+r.id;a.download=r.id+'.json';
+           a.onclick=async e=>{e.preventDefault();const res=await fetch(a.href,{headers});if(!res.ok){msg.textContent='Sign in again to download.';return}const link=document.createElement('a');link.href=URL.createObjectURL(await res.blob());link.download=a.download;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)}
+           }
+           form.onsubmit=async e=>{
+           e.preventDefault();const button=form.querySelector('button');button.disabled=true;output.replaceChildren();msg.textContent='Checking the URL and running accessibility tests…';
+           try{const res=await fetch('/api/scans/free',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({url:form.elements.url.value})});
+           const r=await res.json();if(!res.ok)throw Error(r.error||'Scan failed');
+           msg.textContent='Saved in Supabase and private R2.';render(r)
+           }catch(e){msg.textContent=e.message}finally{button.disabled=false}
+           }
+          }
           const base='https://vmmgrxnnjcczbeywdwrl.supabase.co', apikey='sb_publishable_OQfRFXN49CXMQGqenOJGIg_1vgu-RUJ';
           const html=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AccessGuard | Staging sign-in</title>
           <style>body{background:#f5f7fc;color:#142442;font:1.06rem/1.55 system-ui;margin:0}main{margin:8vh auto;max-width:30rem;padding:clamp(20px,5vw,48px);background:white;border-radius:20px;border:1px solid #dbe2ee}strong{color:#204dc0}input,button{width:100%;font:inherit;padding:12px;border-radius:9px;border:1px solid #738099;box-sizing:border-box;margin:8px 0}button{background:#204dc0;color:white;cursor:pointer}small{display:block;margin-top:28px;color:#45546c}button:disabled{opacity:.65}</style>
-          <main><strong>Everqube AccessGuard · Staging</strong><h1>Check your sign-in</h1><p>Use an existing Everqube account. Open the newest link within 10 minutes in this browser profile. A temporary sign-in cookie connects tabs. Website scans and billing are disabled.</p>
+          <main><strong>Everqube AccessGuard · Staging</strong><h1>Scan a public page</h1><p>Use an existing Everqube account. Open the newest link within 10 minutes in this browser profile. A temporary sign-in cookie connects tabs. Billing is disabled.</p>
           <form id="login" method="post" hidden><label>Email address<input required type="email" autocomplete="email" id="email"></label><button>Send sign-in link</button></form><p role="status" id="msg">Checking sign-in availability…</p>
-          <a href="/auth/login" id="retry" hidden>Request a new link</a><small>Everqube AccessGuard tests publicly accessible pages against detectable automated WCAG 2.2 Level AA criteria. Automated scans do not replace a manual audit, do not constitute legal advice, and do not guarantee legal compliance.</small></main><script src="/auth.js"></script></html>`;
+          <form hidden id="scan" method="post"><label>Public HTTPS address<input type="url" required name="url" placeholder="https://everqube.com/" maxlength="500"></label><button>Scan page</button><p>Use a final URL you have permission to test. Checks server-rendered HTML and same-origin styles. Site scripts are blocked. Eight scans per UTC day across staging.</p><button type="button" id="leave">Sign out</button></form><section id="output" style="overflow-wrap:anywhere"></section><a href="/auth/login" id="retry" hidden>Request a new link</a><small>Everqube AccessGuard tests publicly accessible pages against detectable automated WCAG 2.2 Level AA criteria. Automated scans do not replace a manual audit, do not constitute legal advice, and do not guarantee legal compliance.</small></main><script src="/auth.js"></script></html>`;
           function client(){
            const form=document.querySelector('form'),msg=document.querySelector('#msg'),btn=form.querySelector('button');
            const b64=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
@@ -48,11 +171,11 @@ jobs:
            if(read()===verifier)save('',0);
            sessionStorage.removeItem('ag.verifier');
            const headers={Authorization:'Bearer '+result.access_token};
-           try{
+           {
            const check=await fetch('/api/session',{headers,redirect:'error'});
            if(!check.ok||!(await check.json()).authenticated)return fail('Email verified, but profile verification failed. Please report this step to support.');
-           msg.textContent='Sign-in verified. Your account passed the profile access check. This test does not save your session.';
-           }finally{await fetch(base+'/auth/v1/logout?scope=local',{method:'POST',headers:{...headers,apikey}}).catch(()=>{})}
+           msg.textContent='Sign-in verified. Stay on this tab to scan.';showScanner(headers);
+           }
            return
            }
            if(params.has('error'))return fail('The email link was rejected or expired. Please request a fresh link.');if(!(await (await fetch('/api/health')).json()).auth)throw Error();
@@ -102,14 +225,15 @@ jobs:
           export default {async fetch(req,env){
            const path=new URL(req.url).pathname;
            const reply=(data,status=200,type='application/json')=>new Response(typeof data==='string'?data:JSON.stringify(data),{status,headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self' "+base+"; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}});
+           if(path==='/api/scans/free'||path.startsWith('/reports/'))return scanRoute(req,env,reply,path).catch(()=>reply({error:'Storage or authentication unavailable.'},503));
            if(req.method!=='GET')return reply({error:'Disabled in staging'},405);
            if(['/','/auth/login','/dashboard'].includes(path))return reply(html,200,'text/html');
-           if(path==='/auth.js')return reply('const base='+JSON.stringify(base)+',apikey='+JSON.stringify(apikey)+';('+client.toString()+')()',200,'text/javascript');
+           if(path==='/auth.js')return reply('const base='+JSON.stringify(base)+',apikey='+JSON.stringify(apikey)+';'+showScanner.toString()+';('+client.toString()+')()',200,'text/javascript');
            try{
            const get=(p,headers)=>fetch(base+p,{redirect:'manual',headers:{apikey,Accept:'application/json',...headers},signal:AbortSignal.timeout(8000)});
            if(path==='/api/health'){
            const response=await get('/auth/v1/settings',{}),auth=response.ok&&(await response.json()).external?.email===true;
-           return reply({stage:'auth',providerStatus:response.status,auth,bindings:!!(env.SCAN_QUEUE&&env.REPORTS_BUCKET&&env.MYBROWSER),scans:false,checkout:false},auth?200:503)
+           return reply({stage:'scanning',writerHash:await hash(await writer(env.REPORTS_BUCKET)),providerStatus:response.status,auth,bindings:!!(env.SCAN_QUEUE&&env.REPORTS_BUCKET&&env.MYBROWSER),scans:true,checkout:false},auth?200:503)
            }
            if(path==='/api/session'){
            const Authorization=req.headers.get('Authorization');
@@ -128,8 +252,13 @@ jobs:
           }}
           WORKER
           node --check auth.mjs
+          npm install --ignore-scripts --no-audit --no-fund @cloudflare/playwright@1.5.0 axe-core@4.10.3 esbuild@0.25.12 ipaddr.js@2.2.0
+          cp node_modules/axe-core/axe.min.js axe.txt
+          ./node_modules/.bin/esbuild auth.mjs --bundle --platform=node --external:cloudflare:* --format=esm --outfile=worker.mjs --minify-whitespace --conditions=workerd --loader:.txt=text
+          node --check worker.mjs
+          mv worker.mjs auth.mjs
           cat >metadata.json <<'META'
-          {"main_module":"auth.mjs","compatibility_date":"2026-06-01","bindings":[{"type":"browser","name":"MYBROWSER"},{"type":"queue","name":"SCAN_QUEUE","queue_name":"ag-staging-scans"},{"type":"r2_bucket","name":"REPORTS_BUCKET","bucket_name":"everqube-accessguard-staging-reports"}]}
+          {"main_module":"auth.mjs","compatibility_date":"2026-06-01","compatibility_flags":["nodejs_compat"],"bindings":[{"type":"browser","name":"MYBROWSER"},{"type":"queue","name":"SCAN_QUEUE","queue_name":"ag-staging-scans"},{"type":"r2_bucket","name":"REPORTS_BUCKET","bucket_name":"everqube-accessguard-staging-reports"}]}
           META
       - name: Update isolated auth Worker only
         env:
@@ -142,11 +271,32 @@ jobs:
           call(){ curl -sS --max-time 30 -H "Authorization: Bearer $CF_TOKEN" "$@" >response.json; jq -e '.success == true' response.json >/dev/null || { jq '.errors[]?.code' response.json; exit 1; }; }
           call "$url"
           jq -e '[.result[]|select(.id=="everqube-accessguard-staging")]|length==1' response.json >/dev/null
+          check=$(openssl rand -hex 32)
+          echo "::add-mask::$check"
+          echo "CHECK=$check" >> "$GITHUB_ENV"
+          jq --arg check "$check" --arg exp "$(date -d '+7 minutes' +%s)000" '.bindings += [{"name":"CHECK","type":"secret_text","text":$check},{"name":"EXPIRES","type":"plain_text","text":$exp}]' metadata.json >final.json
+          mv final.json metadata.json
           call -X PUT "$worker" -F 'metadata=@metadata.json;type=application/json' -F 'auth.mjs=@auth.mjs;type=application/javascript+module'
       - name: Verify auth provider and private resource bindings
         run: |
           set -eu
           url=https://everqube-accessguard-staging.everqubetech.workers.dev
-          curl -sS --retry 2 --retry-delay 3 --retry-all-errors "$url/api/health" | jq -e '.auth and .bindings and .checkout==false and .scans==false'
+          curl -sS --retry 2 --retry-delay 3 --retry-all-errors "$url/api/health" | jq -e '.auth and .bindings and .checkout==false and .scans==true'
           test "$(curl -sS -o /dev/null -w '%{http_code}' "$url/api/session")" = 401
           test "$(curl -sS -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer invalid.invalid.invalid' "$url/api/session")" = 401
+
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$url/api/scans/free")" = 401
+          for i in {1..60}; do
+            status=$(curl --max-time 80 -sS -o result.json -w '%{http_code}' -H "X-AG-Check: $CHECK" -H 'Content-Type: application/json' -d '{"url":"https://everqube.com/"}' "$url/api/scans/free")
+            if [ "$status" = 201 ]; then break; fi
+            if [ "$status" != 503 ] || ! grep -q 'awaiting verification' result.json; then
+              echo "$status"; jq '{error,detail,status}' result.json; exit 1
+            fi
+            sleep 5
+          done
+          test "$status" = 201
+          jq '{id,score,passed,review,rules:(.findings|length)}' result.json
+          report=$url/reports/$(jq -r .id result.json)
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$report")" = 401
+          curl -fsS -H "X-AG-Check: $CHECK" "$report" >copy.json
+          cmp result.json copy.json
