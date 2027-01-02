@@ -25,7 +25,7 @@ jobs:
            if(!r.ok)throw Error([path,r.status,data.error,data.reason,data.status,data.detail].join(' '))
            return data
           }
-          const targets=[11,6,12,13]
+          const targets=[7,8,9,10]
           async function reconcile(){
            const id=process.env.RID,secret=process.env.RSECRET
            delete process.env.RID;delete process.env.RSECRET
