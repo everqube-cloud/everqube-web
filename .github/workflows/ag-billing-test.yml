@@ -100,14 +100,16 @@ jobs:
            const rules=robotsParser(target+'robots.txt',robo.ok?await robo.text():'')
            const allowed=x=>rules.isAllowed(x,'AccessGuard')!==false&&rules.isAllowed(x,'*')!==false
            if(!allowed(target))return c.json({reason:'robots'},422)
+           const sitemap=await fetch(target+'sitemap.xml',{redirect:'manual'})
+           const urls=sitemap.ok?Array.from((await sitemap.text()).slice(0,120000).matchAll(/<loc>\s*([^<\s]+)/g),m=>m[1]):[]
            const pages=[],todo=[target],browser=await launch(e.MYBROWSER)
            try{
            for(const href of todo){
-            if(pages.length>=3)break
-            const {links,...result}=await audit(e,new URL(href),browser)
+            if(pages.length>=3||todo.indexOf(href)>5)break
+            const {links,...result}=await audit(e,new URL(href),browser).catch(err=>{if(err.message==='page'&&href!==target)return {links:[],skip:true};throw err});if(result.skip)continue
             pages.push({href,...result})
-            if(href===target)for(const link of links){
-             if(/^https:\/\/everqube\.com\/tools\/[a-z0-9-]+\/$/.test(link)&&allowed(link)&&!todo.includes(link))todo.push(link)
+            if(href===target)for(const link of [...urls,...links]){
+             if(/^https:\/\/everqube\.com\/(?:tools\/|guides\/|calculators\/)?[a-z0-9-]+(?:\.html|\/)?$/.test(link)&&!/login|logout|unsubscribe|delete|checkout|auth|dashboard|preprod|admin|signout/.test(link)&&allowed(link)&&!todo.includes(link))todo.push(link)
             }
            }
            }catch(err){return c.json({reason:['dns','empty','page','blocked'].includes(err.message)?err.message:err.name,completed:pages.length},422)}
