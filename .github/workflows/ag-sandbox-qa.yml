@@ -19,42 +19,138 @@ jobs:
           const {chromium}=require('playwright-core'),{createHmac}=require('crypto'),assert=require('node:assert/strict')
           const base='https://everqube-ag-billing-test.everqubetech.workers.dev'
           const now=String(Date.now()),proof=createHmac('sha256',process.env.HOOK).update('ag-sandbox-only:'+now).digest('hex')
-          delete process.env.HOOK
           async function api(path,post=true){
            const r=await fetch(base+'/qa/'+path,{method:post?'POST':'GET',redirect:'error',headers:{'x-qa-time':now,'x-qa-proof':proof,'content-type':'application/json'},body:post?'{}':undefined})
            const data=await r.json()
            if(!r.ok)throw Error([path,r.status,data.error,data.reason,data.status,data.detail].join(' '))
            return data
           }
-          
+          const targets=[11,13,15,19]
+          async function reconcile(){
+           const id=process.env.RID,secret=process.env.RSECRET
+           delete process.env.RID;delete process.env.RSECRET
+           assert(id.startsWith('rzp_test_')&&secret)
+           const r=await fetch('https://api.razorpay.com/v1/subscriptions?count=100',{headers:{Authorization:'Basic '+Buffer.from(id+':'+secret).toString('base64')},redirect:'error'})
+           assert(r.ok)
+           const data=await r.json()
+           for(const sub of data.items.filter(s=>s.notes?.product==='AccessGuard'&&s.notes?.site?.startsWith('faed9011-7777-4333-8888-'))){
+           console.log('RECONCILE',sub.notes.site.slice(-2),sub.id,sub.status)
+           }
+          }
+          async function webhookCheck(){
+           const body=JSON.stringify({event:'payment.captured',payload:{payment:{entity:{order_id:'order_IsolatedRegression'}}}})
+           const signature=createHmac('sha256',process.env.HOOK).update(body).digest('hex')
+           const send=async extra=>fetch(base+'/api/webhooks/razorpay',{method:'POST',headers:{'x-razorpay-signature':signature,'x-razorpay-event-id':'ag-regression-'+now,'content-type':'application/json'},body:body+extra,redirect:'error'})
+           assert.equal((await send(' ')).status,403)
+           assert.equal((await (await send('')).json()).ok,true)
+           assert.equal((await (await send('')).json()).duplicate,true)
+           console.log('WEBHOOK signed, tampered and duplicate passed')
+          }
           async function main(){
            assert.equal((await api('check',false)).verified,true)
-           const order=await api('2/status')
-           assert(order.key.startsWith('rzp_test_')&&order.n===2&&order.mode==='order'&&order.receipt&&order.status==='paid'&&order.unlocked)
-           const r=await api('2/refund')
-           console.log('TEST REFUND',r.refund)
-           const active=[]
-           for(const n of [12]){
-            const s=await api(n+'/status')
-            if(s.key.startsWith('rzp_test_')&&s.mode==='subscription'&&s.status==='active'&&s.receipt&&s.unlocked)active.push(n)
+           await webhookCheck()
+           await reconcile()
+           for(const n of [17,18]){
+            try{const result=await api(n+'/retry')
+            assert(result.key.startsWith('rzp_test_')&&result.n===n&&result.tier==='agency'&&result.period==='annual')
+            if(result.status==='created')targets.push(n)
+            }catch(err){console.log('ERROR',err.message.slice(0,120))}
            }
-           if(active.length){
-           const n=active[0]
-           const c=await api(n+'/cancel')
-           assert(c.ok)
-           console.log('CANCEL AT CYCLE END',n,c.ok)
-           await new Promise(resolve=>setTimeout(resolve,18000))
-           const after=await api('2/status')
-           console.log('RESULT refund',after.status,after.unlocked)
-           assert.equal(after.unlocked,false)
-           const sub=await api('12/status')
-           assert.equal(sub.unlocked,true)
-           }else throw Error('No active subscription to cancel')
+           delete process.env.HOOK
+           const browser=await chromium.launch({channel:'chrome',headless:true})
+           try{
+           async function execute(n){
+           const c=await api(n+'/status')
+           assert(c.key.startsWith('rzp_test_')&&c.n===n)
+           console.log('CASE',n,c.status,c.currency,c.tier)
+           if(c.status!=='created')return
+           const context=await browser.newContext({locale:'en-IN',viewport:{width:1280,height:900}})
+           const p=await context.newPage()
+           p.setDefaultTimeout(5500)
+           try{
+           await p.goto(base)
+           await p.getByLabel('QA session').fill(now+'.'+proof)
+           await p.getByText('Connect',{exact:true}).click()
+           await p.getByLabel('Case').fill(String(n))
+           await p.getByText('Status',{exact:true}).click()
+           await p.waitForFunction(()=>document.querySelector('pre').textContent.includes('rzp_test_'))
+           await p.getByText('Test checkout').click()
+           const wait=ms=>p.waitForTimeout(ms)
+           await wait(6500)
+           const frames=()=>context.pages().flatMap(pg=>pg.frames()).filter(f=>/^https:\/\/([a-z0-9-]+\.)*razorpay.com\//.test(f.url()))
+           const inspect=async()=>{for(const f of frames()){
+           const body=(await f.locator('body').innerText({timeout:1000}).catch(()=>'')).replace(/\s+/g,' ').replace(/[0-9]{8,}/g,'***')
+           if(body)console.log('FORM',n,new URL(f.url()).hostname,body.slice(-510))
+           const ins=await f.locator('input:visible').evaluateAll(xs=>xs.map(x=>[x.name,x.placeholder,x.type,x.id])).catch(()=>[])
+           if(ins.length)console.log('INPUTS',JSON.stringify(ins))
+           }}
+           const f=frames().find(x=>new URL(x.url()).hostname==='api.razorpay.com'&&x.url().includes('checkout'))||frames().find(x=>new URL(x.url()).hostname==='api.razorpay.com')
+           if(!f){await inspect();throw Error('no form')}
+           const text=(reg)=>f.getByText(reg).filter({visible:true}).first()
+           const hit=async(reg,timeout=2500)=>{try{await text(reg).click({timeout});return true}catch{return false}}
+           const input=async(loc,value)=>{if(!await loc.first().isVisible())return false;await loc.first().click({timeout:2500});await loc.first().pressSequentially(value,{delay:40});return true}
+           await input(f.locator('input[name=contact]'),'9000090000')
+           await input(f.locator('input[name=email]'),'qa@example.com')
+           await f.getByText(/^Continue$|^Proceed$/i).filter({visible:true}).last().click({timeout:3500}).catch(()=>{})
+           await wait(1400)
+           await hit(/^Cards?$|^Debit \/ Credit Card$/i)
+           await wait(1000)
+           await hit(/^Add (a )?(new )?card$/i,700)
+           await wait(600)
+           const testCard=c.mode==='order'?(c.currency==='INR'?'4100280000001007':'4012888888881881'):(c.currency==='INR'?'4718609108204366':'5104015555555558')
+           const field=async(name,v)=>input(f.locator('input[name="'+name+'"]'),v)
+           if(!await field('card.number',testCard)){await inspect();throw Error('Card form unavailable')}
+           await field('card.expiry','1234')
+           await field('card.cvv','123')
+           await field('card.name','Alex Smith')
+           const saveBox=f.locator('input[name="save"]')
+           if(await saveBox.isChecked().catch(()=>false))await saveBox.uncheck()
+           await hit(/^Continue$|^Pay Now$|^Proceed to Pay$/i)
+           await wait(1800)
+           await hit(/^(pay without saving|skip saving|skip|maybe later|proceed without saving|continue without saving)$/i,900)
+           if(c.mode==='subscription')await hit(/^Yes, secure my card$/i,5500)
+           await wait(3200)
+           if(c.currency==='INR'&&c.mode==='subscription')await hit(/^Skip OTP$/i,5500)
+           let entered=false
+           for(let k=0;k<12;k++){
+            let acted=false
+            for(const frame of frames()){
+             const otp=frame.locator('input[name="otp"]:visible,input[autocomplete="one-time-code"]:visible,input[placeholder*="OTP" i]:visible,input[id="otp"]:visible')
+             const txt=await frame.locator('body').innerText({timeout:600}).catch(()=>'')
+             if(!entered&&await otp.count()&&/otp/i.test(txt)&&!/saved cards|login to/i.test(txt)){
+              await otp.first().pressSequentially('123456',{delay:100,timeout:3500});entered=true;await wait(500)
+              const submit=frame.getByText(/^(Submit|Verify|Pay Now|Verify and Pay|Continue)$/i).filter({visible:true}).last()
+              if(await submit.isVisible())await submit.click({timeout:1500}).catch(()=>{})
+              acted=true;break
+             }
+             const btn=frame.getByText(/^Success$/).filter({visible:true}).first()
+             if(await btn.isVisible()&&/failure/i.test(txt)){await btn.click({timeout:3500}).catch(()=>{});acted=true;break}
+            }
+            if(acted)await wait(2500)
+            if(await p.locator('pre').innerText().then(v=>v.includes('"receipt": true')))break
+            await wait(900)
+           }
+           await inspect()
+           }catch(err){console.log('STOP',n,err.name,err.message.split('\n')[0].slice(0,80));for(const f of context.pages().flatMap(pg=>pg.frames()).filter(f=>f.url().startsWith('https://api.razorpay.com/'))){console.log('LAST',n,(await f.locator('body').innerText({timeout:500}).catch(()=>'' )).replace(/\s+/g,' ').slice(-430))}}
+           finally{await context.close()}
+           const end=await api(n+'/status')
+           console.log('RESULT',n,end.status,end.receipt,end.unlocked)
+           }
+           let failure=6-targets.length
+           for(let start=0;start<targets.length;start+=2){
+            const results=await Promise.allSettled(targets.slice(start,start+2).map(execute))
+            for(const r of results) if(r.status==='rejected'){console.log('FAILED CASE',r.reason.name);failure++}
+           }
+           await new Promise(resolve=>setTimeout(resolve,18000));for(const n of targets){const x=await api(n+'/status');console.log('FINAL',n,x.status,x.receipt,x.unlocked);if(!x.receipt||!x.unlocked)failure++}
+           if(failure)throw Error('Some checkout cases require review')
+           }finally{await browser.close()}
           }
-          main().catch(e=>{console.error(e.message.slice(0,260));process.exitCode=1})
-          
+          main().catch(e=>{console.error(e.message.slice(0,240));process.exitCode=1})
+
           AGFILE
       - name: Run isolated test cases
         env:
           HOOK: ${{ secrets.AG_RAZORPAY_TEST_WEBHOOK }}
+          RID: ${{ secrets.AG_RAZORPAY_TEST_ID }}
+          RSECRET: ${{ secrets.AG_RAZORPAY_TEST_SECRET }}
         run: node qa.cjs
