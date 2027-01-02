@@ -63,13 +63,16 @@ jobs:
            const data={site,currency,customer,...(order?{}:{tier,period})}
            const call=async(path,payload)=>billing.request('/billing/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)},{...e,QA_USER:user})
            let row=await one(d,table,{user_id})
-           if(act==='create'&&!row){
+           if(act==='create'&&!row)return c.json({},409)
+           if(act==='retry'&&!row&&(n===17||n===18)){
+           const listed=await razor(e,'subscriptions?count=100')
+           if(!Array.isArray(listed.items)||listed.items.length>=100||listed.items.some(x=>x.notes?.site===site))return c.json({error:'Requires reconciliation'},409)
            await q(d.from('agt_profiles').upsert(user,{onConflict:'id',ignoreDuplicates:true}))
            await q(d.from('agt_sites').upsert({id:site,user_id,root_url:'https://everqube.com/',hostname:'everqube.com'},{onConflict:'id',ignoreDuplicates:true}))
-           const lock=await e.STORE.put('qa-billing/lock/'+n,'reserved',{onlyIf:{etagDoesNotMatch:'*'}})
+           const lock=await e.STORE.put('qa-billing/annual-retry/'+n,'reserved',{onlyIf:{etagDoesNotMatch:'*'}})
            if(!lock)return c.json({error:'Check previous request before retry'},409)
            const res=await call('create-'+mode,data)
-           if(!res.ok){if([400,403,429].includes(res.status))await e.STORE.delete('qa-billing/lock/'+n);return c.json({error:'Create failed',status:res.status,detail:(await res.json().catch(()=>({}))).error},503)}
+           if(!res.ok){return c.json({error:'Create failed',status:res.status,detail:(await res.json().catch(()=>({}))).error},503)}
            row=await one(d,table,{user_id})
            }
            if(!row)return c.json({state:'empty'},404)
@@ -99,6 +102,7 @@ jobs:
           AGFILE
           cat >billing.ts <<'AGFILE'
           import { Hono } from "hono";
+          import { HTTPException } from "hono/http-exception";
           import { z } from "zod";
           import {
             customer,
@@ -137,7 +141,12 @@ jobs:
               body: data ? JSON.stringify(data) : undefined,
               signal: AbortSignal.timeout(12000),
             });
-            if (!r.ok) throw Error("Razorpay " + r.status);
+            if (!r.ok) {
+              const problem=(await r.json().catch(()=>({})))?.error
+              const code=String(problem?.code||'UNKNOWN').replace(/[^A-Z_]/g,'').slice(0,40)
+              const category=/max|exceed|limit/i.test(problem?.description||'')?'limit':/amount/i.test(problem?.description||'')?'amount':'unknown'
+              throw new HTTPException(502,{res:Response.json({error:'Provider '+r.status+' '+code+' '+category},{status:502})})
+            }
             return (await r.json()) as any;
           }
           async function dispatch(e: Env, id: string | null) {
