@@ -15,7 +15,7 @@ jobs:
       - name: Build V3 sandbox billing handlers
         run: |
           set -eu
-          npm install --no-audit --no-fund --ignore-scripts esbuild@0.25.12 hono@4.13.28 zod@4.6.7 ipaddr.js@2.5.0 libphonenumber-js@1.13.19 @supabase/supabase-js@2.121.0
+          npm install @cloudflare/playwright@1.5.0 axe-core@4.10.3 robots-parser@3.0.1 --no-audit --no-fund --ignore-scripts esbuild@0.25.12 hono@4.13.28 zod@4.6.7 ipaddr.js@2.5.0 libphonenumber-js@1.13.19 @supabase/supabase-js@2.121.0
           cat >main.ts <<'AGFILE'
           import {Hono} from 'hono'
           import {billing,razor} from './billing'
@@ -38,6 +38,86 @@ jobs:
            if(!obj)return c.json({error:'Storage unavailable'},503)
            e.WRITER=await obj.text()
            await next()
+          })
+          import {launch} from '@cloudflare/playwright'
+          import axe from './axe.txt'
+          import ip from 'ipaddr.js'
+          import robotsParser from 'robots-parser'
+          async function publicHost(host){
+           const records=await Promise.all(['A','AAAA'].map(async type=>{
+           const res=await fetch('https://cloudflare-dns.com/dns-query?name='+encodeURIComponent(host)+'&type='+type,{headers:{accept:'application/dns-json'},signal:AbortSignal.timeout(5000)});
+           if(!res.ok)throw Error('dns');
+           const data=await res.json();if(data.Status!==0)throw Error('dns');
+           return (data.Answer||[]).filter(r=>[1,28].includes(r.type)).map(r=>r.data)
+           }));
+           if(!records.flat().length||records.flat().some(a=>ip.parse(a).range()!=='unicast'))throw Error('dns')
+          }
+          async function audit(env,u,browser){
+           await publicHost(u.hostname);
+           
+           try{
+           const page=await browser.newPage({serviceWorkers:'block',acceptDownloads:false});
+           let nav=false;
+           await page.route('**/*',async route=>{
+           const req=route.request(),url=new URL(req.url());
+           if(url.origin!==u.origin||url.username||url.password||req.method()!=='GET')return route.abort();
+           if(req.resourceType()==='document'&&!nav&&url.href===u.href){nav=true;return route.continue()}
+           if(req.resourceType()==='stylesheet'&&!req.redirectedFrom())return route.continue();
+           return route.abort()
+           });
+           const res=await page.goto(u.href,{waitUntil:'domcontentloaded',timeout:15000});
+           if(!res||[401,403,429,503].includes(res.status())||res.headers()['cf-mitigated']==='challenge')throw Error('blocked');
+           if(!res.ok()||!res.headers()['content-type']?.includes('text/html')||page.url()!==u.href)throw Error('page');
+           await page.waitForLoadState('load',{timeout:5000});
+           if(/just a moment|access denied|attention required|verify you are human/i.test(await page.title()))throw Error('blocked');
+           if(!await page.locator('body *').count())throw Error('empty');
+           await page.evaluate(axe+'\n;void 0');
+           const data=await page.evaluate(async()=>{
+           const r=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']},resultTypes:['violations','passes','incomplete']});
+           return {passed:r.passes.length,review:r.incomplete.length,findings:r.violations.map(v=>({id:v.id,impact:v.impact,help:v.help,count:v.nodes.length,selector:v.nodes[0].target.join(' ').slice(0,200),fix:(v.nodes[0].failureSummary||'').slice(0,600)}))}
+           });
+           if(!data.passed&&!data.findings.length)throw Error('empty');
+           const links=await page.locator('a[href]').evaluateAll(els=>els.map(el=>el.href).slice(0,250))
+           return {links,...data,score:Math.max(0,100-data.findings.reduce((n,f)=>n+({critical:15,serious:10,moderate:5,minor:2}[f.impact]||5),0))}
+           }finally{}
+          }
+          
+          app.post('/qa-crawl/:n',async c=>{
+           const n=c.req.param('n'),e=c.env,d=db(e)
+           if(!['01','02'].includes(n))return c.json({},400)
+           const site=await one(d,'agt_sites',{id:'faed9011-7777-4333-8888-0000000000'+n})
+           const order=await one(d,'agt_orders',{site_id:site.id})
+           const inv=await one(d,'agt_invoices',{reference:order.id})
+           if(!site.fix_pack_unlocked||order.status!=='paid'||inv.revoked||!inv.receipt_sent_at||Date.parse(site.fix_pack_expires_at)<Date.now())return c.json({reason:'unavailable'},403)
+           const job=await one(d,'agt_scans',{site_id:site.id,source:order.id})
+           const target='https://everqube.com/',key='qa-billing/crawl-proof/'+job.id+'.json'
+           if(job.tier!=='fix'||job.cap!==50||job.entry_url!==target||!await e.STORE.head('qa-billing/dispatch/'+job.id)||!await e.STORE.head('qa-billing/receipt/receipt-'+inv.payment_id))return c.json({reason:'missing evidence'},409)
+           const prior=await e.STORE.get(key)
+           if(prior)return c.json((await prior.json()).summary)
+           if(!await e.STORE.put(key+'.lock-'+e.BUILD,'1',{onlyIf:{etagDoesNotMatch:'*'}}))return c.json({},409)
+           const robo=await fetch(target+'robots.txt',{redirect:'manual'})
+           if(!robo.ok&&robo.status!==404)return c.json({reason:'robots unavailable'},422)
+           const rules=robotsParser(target+'robots.txt',robo.ok?await robo.text():'')
+           const allowed=x=>rules.isAllowed(x,'AccessGuard')!==false&&rules.isAllowed(x,'*')!==false
+           if(!allowed(target))return c.json({reason:'robots'},422)
+           const pages=[],todo=[target],browser=await launch(e.MYBROWSER)
+           try{
+           for(const href of todo){
+            if(pages.length>=3)break
+            const {links,...result}=await audit(e,new URL(href),browser)
+            pages.push({href,...result})
+            if(href===target)for(const link of links){
+             if(/^https:\/\/everqube\.com\/tools\/[a-z0-9-]+\/$/.test(link)&&allowed(link)&&!todo.includes(link))todo.push(link)
+            }
+           }
+           }catch(err){return c.json({reason:['dns','empty','page','blocked'].includes(err.message)?err.message:err.name,completed:pages.length},422)}
+           finally{await browser.close().catch(()=>{})}
+           const summary={pages:pages.map(p=>({url:p.href,score:p.score,rules:p.passed,violations:p.findings.length})),receipt:true,dispatch:true}
+           if(pages.length<2)return c.json({reason:'discovery',summary},422)
+           const raw=JSON.stringify({summary,pages})
+           await e.STORE.put(key,raw)
+           if((await (await e.STORE.get(key)).text())!==raw)return c.json({},502)
+           return c.json(summary)
           })
           app.get('/',c=>c.html(html))
           app.get('/api/health',c=>c.json({mode:'test',live:false,build:c.env.BUILD}))
@@ -863,7 +943,8 @@ jobs:
           </script>
           AGFILE
 
-          ./node_modules/.bin/esbuild main.ts --bundle --format=esm --platform=node --conditions=workerd --loader:.txt=text --outfile=qa.mjs
+          cp node_modules/axe-core/axe.min.js axe.txt
+          ./node_modules/.bin/esbuild main.ts --external:cloudflare:* --minify-whitespace --bundle --format=esm --platform=node --conditions=workerd --loader:.txt=text --outfile=qa.mjs
           node --check qa.mjs
       - name: Deploy only the test Worker
         env:
@@ -877,7 +958,7 @@ jobs:
           test "${#RSECRET}" -gt 10
           test "${#HOOK}" = 64
           trap 'rm -f meta.json' EXIT
-          jq -n '{main_module:"qa.mjs",compatibility_date:"2026-06-01",compatibility_flags:["nodejs_compat"],bindings:[{type:"r2_bucket",name:"STORE",bucket_name:"everqube-accessguard-staging-reports"},{type:"secret_text",name:"RAZORPAY_KEY_ID",text:env.RID},{type:"secret_text",name:"RAZORPAY_KEY_SECRET",text:env.RSECRET},{type:"secret_text",name:"RAZORPAY_WEBHOOK_SECRET",text:env.HOOK},{type:"plain_text",name:"BUILD",text:env.GITHUB_SHA}]}' >meta.json
+          jq -n '{main_module:"qa.mjs",compatibility_date:"2026-06-01",compatibility_flags:["nodejs_compat"],bindings:[{type:"browser",name:"MYBROWSER"},{type:"r2_bucket",name:"STORE",bucket_name:"everqube-accessguard-staging-reports"},{type:"secret_text",name:"RAZORPAY_KEY_ID",text:env.RID},{type:"secret_text",name:"RAZORPAY_KEY_SECRET",text:env.RSECRET},{type:"secret_text",name:"RAZORPAY_WEBHOOK_SECRET",text:env.HOOK},{type:"plain_text",name:"BUILD",text:env.GITHUB_SHA}]}' >meta.json
           worker=https://api.cloudflare.com/client/v4/accounts/e37c50643ab4e3f54e9fb34bafcbe551/workers/scripts/everqube-ag-billing-test
           call(){ curl -sS --max-time 40 -H "Authorization: Bearer $CF" "$@" >res.json; jq -e '.success == true' res.json >/dev/null || { jq '.errors[]?.code' res.json; exit 1; }; }
           call -X PUT "$worker" -F 'metadata=@meta.json;type=application/json' -F 'qa.mjs=@qa.mjs;type=application/javascript+module'
@@ -900,3 +981,11 @@ jobs:
           echo "::add-mask::$proof"
           curl -sS -H "X-QA-Time: $ts" -H "X-QA-Proof: $proof" "$root/qa/check" | tee result.json
           jq -e '.verified and .plans==8' result.json
+
+          check_scan(){ curl --max-time 90 -sS -X POST -H "X-QA-Time: $ts" -H "X-QA-Proof: $proof" -d '{}' -w '%{http_code}' -o report.json "$root/qa-crawl/$1"; }
+          test "$(check_scan 02)" = 403
+          echo "Refunded scan blocked"
+          code=$(check_scan 01)
+          cat report.json
+          test "$code" = 200
+          jq -e '.dispatch and .receipt and (.pages|length)>=2 and all(.pages[]; .score>=0 and .score<=100 and .rules>0)' report.json
