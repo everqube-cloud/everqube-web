@@ -25,7 +25,7 @@ jobs:
            if(!r.ok)throw Error([path,r.status,data.error,data.reason,data.status,data.detail].join(' '))
            return data
           }
-          const targets=[7,8,9,10]
+          const targets=[11,14,13,16,15,20,19]
           async function reconcile(){
            const id=process.env.RID,secret=process.env.RSECRET
            delete process.env.RID;delete process.env.RSECRET
@@ -104,6 +104,7 @@ jobs:
            await hit(/^(pay without saving|skip saving|skip|maybe later|proceed without saving|continue without saving)$/i,900)
            if(c.mode==='subscription')await hit(/^Yes, secure my card$/i,5500)
            await wait(3200)
+           if(c.currency==='INR'&&c.mode==='subscription')await hit(/^Skip OTP$/i,5500)
            let entered=false
            for(let k=0;k<18;k++){
             let acted=false
@@ -117,7 +118,7 @@ jobs:
               acted=true;break
              }
              const btn=frame.getByText(/^Success$/).filter({visible:true}).first()
-             if(await btn.isVisible()&&/failure/i.test(txt)){await btn.click({timeout:1500});acted=true;break}
+             if(await btn.isVisible()&&/failure/i.test(txt)){await btn.click({timeout:3500}).catch(()=>{});acted=true;break}
             }
             if(acted)await wait(2500)
             if(await p.locator('pre').innerText().then(v=>v.includes('"receipt": true')))break
@@ -134,7 +135,7 @@ jobs:
             const results=await Promise.allSettled(targets.slice(start,start+2).map(execute))
             for(const r of results) if(r.status==='rejected'){console.log('FAILED CASE',r.reason.name);failure++}
            }
-           for(const n of targets){const x=await api(n+'/status');console.log('FINAL',n,x.status,x.receipt,x.unlocked);if(!x.receipt||!x.unlocked)failure++}
+           await wait(18000);for(const n of targets){const x=await api(n+'/status');console.log('FINAL',n,x.status,x.receipt,x.unlocked);if(!x.receipt||!x.unlocked)failure++}
            if(failure)throw Error('Some checkout cases require review')
            }finally{await browser.close()}
           }
