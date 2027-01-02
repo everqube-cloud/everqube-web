@@ -25,7 +25,7 @@ jobs:
            if(!r.ok)throw Error([path,r.status,data.error,data.reason,data.status,data.detail].join(' '))
            return data
           }
-          const targets=[1,3,4,5,11,13,15,19,6,7,8,9,10,14,16,20]
+          const targets=[11,6,12,13]
           async function reconcile(){
            const id=process.env.RID,secret=process.env.RSECRET
            delete process.env.RID;delete process.env.RSECRET
@@ -74,7 +74,7 @@ jobs:
            const frames=()=>context.pages().flatMap(pg=>pg.frames()).filter(f=>/^https:\/\/([a-z0-9-]+\.)*razorpay.com\//.test(f.url()))
            const inspect=async()=>{for(const f of frames()){
            const body=(await f.locator('body').innerText({timeout:1000}).catch(()=>'')).replace(/\s+/g,' ').replace(/[0-9]{8,}/g,'***')
-           if(body)console.log('FORM',n,new URL(f.url()).hostname,body.slice(-280))
+           if(body)console.log('FORM',n,new URL(f.url()).hostname,body.slice(-510))
            const ins=await f.locator('input:visible').evaluateAll(xs=>xs.map(x=>[x.name,x.placeholder,x.type,x.id])).catch(()=>[])
            if(ins.length)console.log('INPUTS',JSON.stringify(ins))
            }}
@@ -82,10 +82,10 @@ jobs:
            if(!f){await inspect();throw Error('no form')}
            const text=(reg)=>f.getByText(reg).filter({visible:true}).first()
            const hit=async(reg,timeout=2500)=>{try{await text(reg).click({timeout});return true}catch{return false}}
-           const input=async(loc,value)=>{if(!await loc.first().isVisible())return false;await loc.first().click();await loc.first().pressSequentially(value,{delay:40});return true}
+           const input=async(loc,value)=>{if(!await loc.first().isVisible())return false;await loc.first().click({timeout:2500});await loc.first().pressSequentially(value,{delay:40});return true}
            await input(f.locator('input[name=contact]'),'9000090000')
-           await input(f.locator('input[name=email]'),'qa@everqube.invalid')
-           await hit(/^Continue$|^Proceed$/i)
+           await input(f.locator('input[name=email]'),'qa@example.com')
+           await f.getByText(/^Continue$|^Proceed$/i).filter({visible:true}).last().click({timeout:3500}).catch(()=>{})
            await wait(1400)
            await hit(/^Cards?$|^Debit \/ Credit Card$/i)
            await wait(1000)
@@ -102,6 +102,7 @@ jobs:
            await hit(/^Continue$|^Pay Now$|^Proceed to Pay$/i)
            await wait(1800)
            await hit(/^(pay without saving|skip saving|skip|maybe later|proceed without saving|continue without saving)$/i,900)
+           if(c.mode==='subscription')await hit(/^Yes, secure my card$/i,5500)
            await wait(3200)
            let entered=false
            for(let k=0;k<18;k++){
@@ -123,7 +124,7 @@ jobs:
             await wait(900)
            }
            await inspect()
-           }catch(err){console.log('STOP',n,err.name,err.message.split('\n')[0].slice(0,80));for(const f of context.pages().flatMap(pg=>pg.frames()).filter(f=>f.url().startsWith('https://api.razorpay.com/'))){console.log('LAST',n,(await f.locator('body').innerText({timeout:500}).catch(()=>'' )).replace(/\s+/g,' ').slice(-220))}}
+           }catch(err){console.log('STOP',n,err.name,err.message.split('\n')[0].slice(0,80));for(const f of context.pages().flatMap(pg=>pg.frames()).filter(f=>f.url().startsWith('https://api.razorpay.com/'))){console.log('LAST',n,(await f.locator('body').innerText({timeout:500}).catch(()=>'' )).replace(/\s+/g,' ').slice(-430))}}
            finally{await context.close()}
            const end=await api(n+'/status')
            console.log('RESULT',n,end.status,end.receipt,end.unlocked)
